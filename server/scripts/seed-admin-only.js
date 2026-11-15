@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const { randomUUID } = require('crypto');
 const bcrypt = require('bcryptjs');
 
 const rootDir = path.resolve(__dirname, '..');
@@ -20,6 +21,21 @@ function loadEnv(filePath) {
 }
 
 for (const envFile of envFiles) loadEnv(envFile);
+
+function loadEncryptionUtils() {
+  try {
+    return require('../dist/shared/utils/userDataEncryption');
+  } catch (error) {
+    if (error && error.code === 'MODULE_NOT_FOUND') {
+      throw new Error('Compiled server files are missing. Run "npm run build" before seeding the admin user.', {
+        cause: error,
+      });
+    }
+    throw error;
+  }
+}
+
+const { encryptUserValue, transformUserData } = loadEncryptionUtils();
 
 const shouldReset = process.argv.includes('--reset') || process.env.RESET_DB === 'true';
 const adminName = process.env.INITIAL_ADMIN_NAME || 'Abmiti Admin';
@@ -62,7 +78,7 @@ async function ensureApplicationMysqlUser() {
 
 async function ensureMongoAdmin() {
   const mongoose = require('mongoose');
-  const { User } = require('../src/modules/auth/auth.model');
+  const { User } = require('../dist/modules/auth/auth.model');
 
   await mongoose.connect(process.env.MONGO_URI || 'mongodb://localhost:27017/abmiti');
 
@@ -73,14 +89,16 @@ async function ensureMongoAdmin() {
   let user = await User.findOne({ email: adminEmail });
 
   if (!user) {
-    user = await User.create({
+    const id = new mongoose.Types.ObjectId();
+    user = await User.create(transformUserData(id.toString(), {
+      _id: id,
       name: adminName,
       email: adminEmail,
       password: adminPassword,
       userType: 'admin',
-    });
+    }, true));
   } else {
-    user.name = adminName;
+    user.name = encryptUserValue(String(user._id), adminName);
     user.userType = 'admin';
     user.password = adminPassword;
     await user.save();
@@ -159,15 +177,26 @@ async function ensureMySQLAdmin() {
     }
 
     const passwordHash = await bcrypt.hash(adminPassword, 12);
-    await connection.execute(
-      `INSERT INTO users (id, name, email, password, user_type)
-       VALUES (UUID(), ?, ?, ?, 'admin')
-       ON DUPLICATE KEY UPDATE
-         name = VALUES(name),
-         password = VALUES(password),
-         user_type = VALUES(user_type)`,
-      [adminName, adminEmail, passwordHash],
+    const [existingRows] = await connection.execute(
+      'SELECT id FROM users WHERE email = ? LIMIT 1',
+      [adminEmail],
     );
+    const existing = existingRows[0];
+    const userId = existing ? String(existing.id) : randomUUID();
+    const encryptedName = encryptUserValue(userId, adminName);
+
+    if (existing) {
+      await connection.execute(
+        `UPDATE users SET name = ?, password = ?, user_type = 'admin' WHERE id = ?`,
+        [encryptedName, passwordHash, userId],
+      );
+    } else {
+      await connection.execute(
+        `INSERT INTO users (id, name, email, password, user_type)
+         VALUES (?, ?, ?, ?, 'admin')`,
+        [userId, encryptedName, adminEmail, passwordHash],
+      );
+    }
 
     const [rows] = await connection.execute('SELECT email, user_type FROM users WHERE email = ? LIMIT 1', [adminEmail]);
     const user = rows[0];

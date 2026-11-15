@@ -12,9 +12,10 @@
     "start:prod": "NODE_ENV=production node dist/app.js",
     "migrate:mysql": "node scripts/run-mysql-migrations.js",
     "encrypt:existing-data": "npm run build && node scripts/encrypt-existing-data.js",
-    "seed:admin": "node scripts/seed-admin-only.js",
+    "test:encryption": "npm run build && node scripts/test-user-data-encryption.js",
+    "seed:admin": "npm run build && node scripts/seed-admin-only.js",
     "seed:app": "node scripts/seed-app-initial.js",
-    "seed:initial-db": "node scripts/seed-admin-only.js --reset && node scripts/seed-app-initial.js",
+    "seed:initial-db": "npm run seed:admin -- --reset && node scripts/seed-app-initial.js",
     "lint": "eslint src --ext .ts"
   },
   "dependencies": {

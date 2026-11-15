@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS users (
   password   VARCHAR(255)  NULL,
   budget     DECIMAL(15,2) NOT NULL DEFAULT 0,
   avatar     TEXT          DEFAULT NULL,
+  quick_expenses JSON      DEFAULT NULL,
   google_id  VARCHAR(255)  DEFAULT NULL,
   user_type  ENUM('admin','user') NOT NULL DEFAULT 'user',
   created_at TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
