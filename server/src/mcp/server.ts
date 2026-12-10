@@ -1,5 +1,6 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { McpContext } from './context';
+import { registerAnalyticsTools } from './tools/analytics.tools';
 
 export function createAbmitiMcpServer(context: McpContext): McpServer {
   const server = new McpServer({
@@ -39,6 +40,8 @@ export function createAbmitiMcpServer(context: McpContext): McpServer {
   );
 
   // Phase 2: Analytics & read tools (server/src/mcp/tools/analytics.tools.ts)
+  registerAnalyticsTools(server, context);
+
   // Phase 3: Budget & action tools (server/src/mcp/tools/budget.tools.ts, actions.tools.ts)
   // Phase 4: Resources & prompts (server/src/mcp/resources.ts, prompts.ts)
 
