@@ -27,6 +27,7 @@ export const AMOUNT_PENALTY_KEYWORDS: readonly string[] = [
   'discount',
   'service charge',
   'change',
+  'returned',
   'cash',
   'paid',
   'tendered',

@@ -202,4 +202,27 @@ describe('parseReceipt', () => {
     expect(res.date).toBeNull();
     expect(res.categoryId).toBeNull();
   });
+
+  it('14. parses real Chillox restaurant thermal receipt', () => {
+    const lines = [
+      'Chillox',
+      '1st Floor, Ehsan Plaza,',
+      '30 Rankin St, Dhaka-1203',
+      'Phone# 09678361361',
+      'BIN:004822191-0301 MUSAK-6.3',
+      'Date:09-Dec-26 Time:8:03 PM',
+      '-2 Crispy Chicken Cheese',
+      'Burger 325.00 650.00',
+      'GROSS Total: 650.00',
+      '-Vat.(Included)5.00%: 30.95',
+      'Total Payment: 650.00',
+      '-Cash: 650.00',
+      '-RETURNED AMOUNT: 350.00',
+    ];
+    const res = parseReceipt(lines, CATEGORIES, REF_NOW);
+    expect(res.amount).toEqual({ value: 650, confidence: 'high' });
+    expect(res.date).toEqual({ value: '2026-12-09', confidence: 'high' });
+    expect(res.merchant).toEqual({ value: 'Chillox', confidence: 'high' });
+    expect(res.categoryId).toEqual({ value: 'cat-dining', confidence: 'medium' });
+  });
 });
