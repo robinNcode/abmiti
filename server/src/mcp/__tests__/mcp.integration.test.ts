@@ -76,46 +76,73 @@ function createMockContext(userId = 'user-tenant-a'): {
             ...dto,
           };
         },
+        parseSms: async (smsText: string) => ({
+          amount: 550,
+          source: 'bkash',
+          bank: 'bKash',
+          date: '2026-12-05',
+          reference: 'TRX123',
+          accountNumber: null,
+          confidence: 0.9,
+          rawText: smsText,
+        }),
       } as unknown as McpContext['services']['entryService'],
       budgetService: {
         getByMonth: async (uid: string, month: number, year: number) => {
           calls.push({ method: 'budgetService.getByMonth', userId: uid, args: { month, year } });
-          return { _id: 'budget-1', userId: uid, month, year, totalIncome: 80000, templateName: 'Halal Monthly' };
+          return {
+            _id: 'budget-1',
+            userId: uid,
+            month,
+            year,
+            totalIncome: 80000,
+            templateName: 'Halal Monthly',
+            lines: [
+              { _id: 'line-1', name: 'Groceries', allocationMethod: 'fixed', allocationValue: 15000, linkedCategoryIds: ['cat-1'] },
+              { _id: 'line-2', name: 'Utilities', allocationMethod: 'fixed', allocationValue: 10000, linkedCategoryIds: [] },
+              { _id: 'line-3', name: 'Dining', allocationMethod: 'fixed', allocationValue: 5000, linkedCategoryIds: [] },
+            ],
+          };
         },
         summary: async (uid: string) => {
           calls.push({ method: 'budgetService.summary', userId: uid });
           return {
-            totalBudgeted: 45000,
-            totalActual: 38000,
+            totalIncome: 80000,
+            totalPlanned: 30000,
+            totalActual: 25000,
+            allocationPercent: 37.5,
             lines: [
               {
-                _id: 'line-1',
+                lineId: 'line-1',
                 name: 'Groceries',
-                type: 'expense',
-                budgeted: 15000,
-                actual: 10000, // 66.7% -> on_track
+                icon: '🛒',
+                plannedAmount: 15000,
+                actualAmount: 10000, // 66.7% -> on_track
                 variance: 5000,
-                percentage: 66.7,
+                usedPercent: 66.7,
+                status: 'under',
                 subItems: [],
               },
               {
-                _id: 'line-2',
+                lineId: 'line-2',
                 name: 'Utilities',
-                type: 'expense',
-                budgeted: 10000,
-                actual: 9000, // 90% -> warning
+                icon: '💡',
+                plannedAmount: 10000,
+                actualAmount: 9000, // 90% -> warning
                 variance: 1000,
-                percentage: 90,
+                usedPercent: 90,
+                status: 'near',
                 subItems: [],
               },
               {
-                _id: 'line-3',
+                lineId: 'line-3',
                 name: 'Dining',
-                type: 'expense',
-                budgeted: 5000,
-                actual: 6000, // 120% -> over_budget
+                icon: '🍽️',
+                plannedAmount: 5000,
+                actualAmount: 6000, // 120% -> over_budget
                 variance: -1000,
-                percentage: 120,
+                usedPercent: 120,
+                status: 'over',
                 subItems: [],
               },
             ],
@@ -177,17 +204,7 @@ function createMockContext(userId = 'user-tenant-a'): {
           return { totalPayable: 2000, totalReceivable: 5000, netPosition: 3000 };
         },
       } as unknown as McpContext['services']['payableService'],
-      smsParserService: {
-        parse: (smsText: string) => ({
-          source: 'bkash',
-          type: 'expense',
-          amount: 550,
-          merchant: 'Shwapno',
-          rawText: smsText,
-          confidence: 0.9,
-        }),
-      } as unknown as McpContext['services']['smsParserService'],
-    },
+    } as unknown as McpContext['services'],
   };
 
   return { context, calls };
@@ -214,7 +231,7 @@ describe('Abmiti MCP Server Integration', () => {
     await mcpServer.close();
   });
 
-  it('registers all 9 tools, 3 resources, and 4 prompts', async () => {
+  it('registers all 10 tools, 3 resources, and 4 prompts', async () => {
     const tools = await client.listTools();
     const toolNames = tools.tools.map((t) => t.name).sort();
     assert.deepEqual(toolNames, [
@@ -227,6 +244,7 @@ describe('Abmiti MCP Server Integration', () => {
       'get_yearly_financial_trend',
       'parse_financial_sms',
       'query_transactions',
+      'whoami',
     ]);
 
     const resources = await client.listResources();
@@ -311,9 +329,10 @@ describe('Abmiti MCP Server Integration', () => {
   it('reads profile resource without exposing sensitive fields and serves halal prompt', async () => {
     const res = await client.readResource({ uri: 'abmiti://profile/overview' });
     const content = res.contents[0] as { text: string };
-    const profile = JSON.parse(content.text);
-    assert.equal(profile.user.email, 'test@example.com');
-    assert.equal(profile.user.passwordHash, undefined);
+    const overview = JSON.parse(content.text);
+    assert.equal(overview.profile.name, 'Test User');
+    assert.equal(overview.profile.passwordHash, undefined);
+    assert.equal(overview.profile.email, undefined);
 
     const prompt = await client.getPrompt({
       name: 'monthly_halal_audit',
@@ -350,6 +369,7 @@ describe('Abmiti MCP Auth & Rate Limiting', () => {
           lastUsedAt: null,
           revokedAt: null,
           createdAt: new Date(),
+          updatedAt: new Date(),
         };
       }
       return null;
