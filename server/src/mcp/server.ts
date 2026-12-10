@@ -1,6 +1,10 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { McpContext } from './context';
 import { registerAnalyticsTools } from './tools/analytics.tools';
+import { registerBudgetTools } from './tools/budget.tools';
+import { registerActionTools } from './tools/actions.tools';
+import { registerResources } from './resources';
+import { registerPrompts } from './prompts';
 
 export function createAbmitiMcpServer(context: McpContext): McpServer {
   const server = new McpServer({
@@ -43,7 +47,12 @@ export function createAbmitiMcpServer(context: McpContext): McpServer {
   registerAnalyticsTools(server, context);
 
   // Phase 3: Budget & action tools (server/src/mcp/tools/budget.tools.ts, actions.tools.ts)
+  registerBudgetTools(server, context);
+  registerActionTools(server, context);
+
   // Phase 4: Resources & prompts (server/src/mcp/resources.ts, prompts.ts)
+  registerResources(server, context);
+  registerPrompts(server);
 
   return server;
 }

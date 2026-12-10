@@ -11,6 +11,7 @@
     "start": "node dist/app.js",
     "start:prod": "NODE_ENV=production node dist/app.js",
     "mcp:stdio": "ts-node --transpile-only src/mcp/stdio.ts",
+    "test:mcp": "npm run build && node --test dist/mcp/__tests__/mcp.integration.test.js",
     "migrate:mysql": "node scripts/run-mysql-migrations.js",
     "encrypt:existing-data": "npm run build && node scripts/encrypt-existing-data.js",
     "test:encryption": "npm run build && node scripts/test-user-data-encryption.js",

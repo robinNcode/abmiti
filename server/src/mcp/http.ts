@@ -27,6 +27,49 @@ const isAllowedMcpOrigin = (origin: string): boolean => {
   return env.CLIENT_URLS.includes(origin);
 };
 
+const MCP_RATE_LIMIT_WINDOW_MS = 60_000;
+const MCP_RATE_LIMIT_MAX = env.NODE_ENV === 'development' ? 300 : 60;
+
+interface RateLimitBucket {
+  count: number;
+  resetAt: number;
+}
+
+const mcpRateLimitStore = new Map<string, RateLimitBucket>();
+
+export function resetMcpRateLimitStore(): void {
+  mcpRateLimitStore.clear();
+}
+
+export function checkMcpRateLimit(
+  userId: string,
+  now = Date.now(),
+  maxRequests = MCP_RATE_LIMIT_MAX,
+): { allowed: boolean; retryAfterSeconds: number } {
+  const existing = mcpRateLimitStore.get(userId);
+  if (!existing || now >= existing.resetAt) {
+    // Opportunistically prune expired entries if map grows large
+    if (mcpRateLimitStore.size > 1000) {
+      for (const [key, bucket] of mcpRateLimitStore.entries()) {
+        if (now >= bucket.resetAt) mcpRateLimitStore.delete(key);
+      }
+    }
+    mcpRateLimitStore.set(userId, {
+      count: 1,
+      resetAt: now + MCP_RATE_LIMIT_WINDOW_MS,
+    });
+    return { allowed: true, retryAfterSeconds: 0 };
+  }
+
+  if (existing.count >= maxRequests) {
+    const retryAfterSeconds = Math.max(1, Math.ceil((existing.resetAt - now) / 1000));
+    return { allowed: false, retryAfterSeconds };
+  }
+
+  existing.count += 1;
+  return { allowed: true, retryAfterSeconds: 0 };
+}
+
 const router = Router();
 
 router.all('/', async (req: Request, res: Response): Promise<void> => {
@@ -59,6 +102,20 @@ router.all('/', async (req: Request, res: Response): Promise<void> => {
     res.status(401).json({
       jsonrpc: '2.0',
       error: { code: -32001, message },
+      id: null,
+    });
+    return;
+  }
+
+  const rateStatus = checkMcpRateLimit(userId);
+  if (!rateStatus.allowed) {
+    res.setHeader('Retry-After', String(rateStatus.retryAfterSeconds));
+    res.status(429).json({
+      jsonrpc: '2.0',
+      error: {
+        code: -32000,
+        message: 'Too many MCP requests. Please retry shortly.',
+      },
       id: null,
     });
     return;
