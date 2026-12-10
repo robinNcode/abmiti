@@ -41,8 +41,19 @@ export const authController = {
 
   async me(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const user = await authService.getMe(req.user!.userId);
-      sendSuccess(res, { _id: user._id, name: user.name, email: user.email, budget: user.budget, avatar: user.avatar, userType: user.userType ?? 'user' });
+      const [user, entitlements] = await Promise.all([
+        authService.getMe(req.user!.userId),
+        authService.getEntitlements(req.user!.userId),
+      ]);
+      sendSuccess(res, {
+        _id: user._id,
+        name: user.name,
+        email: user.email,
+        budget: user.budget,
+        avatar: user.avatar,
+        userType: user.userType ?? 'user',
+        entitlements,
+      });
     } catch (err) { next(err); }
   },
 
