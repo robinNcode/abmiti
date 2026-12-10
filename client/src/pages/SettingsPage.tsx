@@ -1,15 +1,16 @@
 import { useState } from 'react';
-import { Trash2, Edit2, Plus, Wallet } from 'lucide-react';
+import { Trash2, Edit2, Plus, Wallet, Bot } from 'lucide-react';
 import { PageHeader, Modal, Spinner, EmptyState } from '@/components/ui';
 import { useBudgets, useDeleteBudget } from '@/hooks';
 import BudgetForm from '@/components/entry/BudgetForm';
 import BillingPanel from '@/components/settings/BillingPanel';
+import McpTokensPanel from '@/components/settings/McpTokensPanel';
 import { cx, formatBDT } from '@/utils';
 import { IBudget, IBudgetInput } from '@/types';
 import { useTranslation } from 'react-i18next';
 import { monthLabel } from '@/utils';
 
-type SettingsTab = 'budgets' | 'billing';
+type SettingsTab = 'budgets' | 'billing' | 'mcp';
 
 export default function SettingsPage() {
   const { t } = useTranslation();
@@ -46,14 +47,15 @@ export default function SettingsPage() {
 
       <div className="px-4 md:px-8 pb-10">
         {/* Tab Switcher */}
-        <div className="flex gap-2 mb-6">
+        <div className="flex flex-wrap gap-2 mb-6">
           {([
             { key: 'budgets', label: t('Budgets'), icon: null },
             { key: 'billing', label: t('Billing & Subscriptions'), icon: <Wallet size={14} /> },
+            { key: 'mcp', label: t('aiAssistantMcp'), icon: <Bot size={14} /> },
           ] as const).map(({ key, label, icon }) => (
             <button key={key} onClick={() => setTab(key)}
               className={cx(
-                'px-5 py-2 rounded-xl text-sm font-medium border transition-all inline-flex items-center gap-2',
+                'px-4 sm:px-5 py-2 rounded-xl text-sm font-medium border transition-all inline-flex items-center gap-2',
                 tab === key
                   ? 'bg-terra text-white border-terra'
                   : 'border-paper-mist2 text-ink/60 hover:bg-paper-mist',
@@ -66,6 +68,8 @@ export default function SettingsPage() {
 
         {tab === 'billing' ? (
           <BillingPanel />
+        ) : tab === 'mcp' ? (
+          <McpTokensPanel />
         ) : (
         <div className="card p-6 w-full">
           <h2 className="font-display text-xl font-bold mb-4">{t('Monthly Budgets')}</h2>

@@ -78,7 +78,8 @@ lib/
   features/reports/      Monthly reports
   features/profile/      Profile, subscription and checkout
   features/notifications/ In-app notification inbox
-  features/webview/      Existing shell retained for reference
+  features/bill_scan/    On-device OCR providers (ML Kit + Tesseract ben+eng) and bridge controller
+  features/webview/      WebView shell with AbmitiNative & AbmitiBridge channels
   shared/data/           API client, token refresh, auth and finance repositories
   shared/widgets/        Reusable UI primitives
 
@@ -93,3 +94,15 @@ dart format lib test
 flutter analyze
 flutter test
 ```
+
+## On-Device Bill Scan (`AbmitiBridge`)
+
+`WebViewScreen` registers `JavaScriptChannel('AbmitiBridge')` for on-device English + Bengali receipt scanning:
+
+1. **Traineddata assets:** Place `ben.traineddata` and `eng.traineddata` from `tesseract-ocr/tessdata_fast` into `mobile/assets/tessdata/` alongside `tessdata_config.json` before building.
+2. **iOS setup:** Add `LatinOCRResources.bundle` to the `Runner` target's *Copy Bundle Resources* per `google_mlkit_text_recognition` README, then run `cd ios && pod install`.
+3. **16 KB page-size compliance:** Verify `.so` alignment in the release AAB/APK (`readelf -h libtesseract.so | grep "Page size"`); if upstream ships 4 KB-aligned binaries, run `dart run android_16kb_patcher`.
+4. **Device testing:** Test on a physical Android/iOS device in airplane mode with English receipts (ML Kit Latin fast path) and Bengali/mixed receipts (Tesseract `ben+eng` fallback).
+5. **Known limitations:** Bengali printed receipts with low contrast or curved thermal paper have lower accuracy than English; handwritten cash memos produce `low` confidence and require manual review.
+6. **Swapping / adding an OCR provider (including server-side):** Implement `OcrProvider.recognize(OcrRequest)` in `lib/features/bill_scan/ocr_provider.dart` and inject it into `FallbackOcrProvider` or `BillScanController` in `WebViewScreen`.
+7. **Timings & APK size:** Not yet measured on a physical device in this environment (Flutter SDK not installed in the build container; expected `tessdata_fast` `ben+eng` asset delta is ~8–12 MB).

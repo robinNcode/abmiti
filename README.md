@@ -125,6 +125,10 @@ Protected routes send `Authorization: Bearer <accessToken>`.
 | PATCH | `/auth/me` | Update profile |
 | GET | `/auth/google` | Start Google OAuth |
 | GET | `/auth/google/callback` | OAuth callback |
+| POST | `/auth/mcp-tokens` | Create Personal MCP Token (`abm_pat_...`) |
+| GET | `/auth/mcp-tokens` | List user's MCP tokens |
+| DELETE | `/auth/mcp-tokens/:id` | Revoke an MCP token |
+| ALL | `/mcp` | Streamable HTTP MCP endpoint (Bearer PAT or JWT) |
 
 ### Entries
 
@@ -321,6 +325,8 @@ The WebView loads the hosted SPA (`https://robin.adovasoft.com/abmiti/…`). Det
 | `server/` | `npm run dev` | ts-node-dev API |
 | `server/` | `npm run build` / `npm start` | Compile and run `dist/app.js` |
 | `server/` | `npm run migrate:mysql` | Apply MySQL migrations |
+| `server/` | `npm run mcp:stdio` | Run MCP server over stdio (`ABMITI_MCP_TOKEN`) |
+| `server/` | `npm run test:mcp` | Build & run MCP integration tests |
 | `client/` | `npm run dev` | Vite |
 | `client/` | `npm run build` | `tsc` + Vite production build |
 | `mobile/` | `flutter run` / `flutter analyze` | Run / lint |

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -9,6 +10,11 @@ import '../../core/constants/app_colors.dart';
 import '../../shared/services/connectivity_service.dart';
 import '../../shared/widgets/loading_overlay.dart';
 import '../../shared/widgets/no_internet_screen.dart';
+import '../bill_scan/bill_scan_controller.dart';
+import '../bill_scan/fallback_ocr_provider.dart';
+import '../bill_scan/mlkit_latin_ocr_provider.dart';
+import '../bill_scan/ocr_provider.dart';
+import '../bill_scan/tesseract_ocr_provider.dart';
 
 /// The main and only screen of the Abmiti app.
 ///
@@ -36,10 +42,13 @@ class _WebViewScreenState extends State<WebViewScreen> {
   late final WebViewController _controller;
   late final ConnectivityService _connectivityService;
   late final StreamSubscription<bool> _connectivitySubscription;
+  late final MlKitLatinOcrProvider _mlKitProvider;
+  late final BillScanController _billScanController;
 
   bool _isLoading = true;
   bool _hasError = false;
   bool _isOffline = false;
+  bool _isWebViewReady = false;
   String _currentUrl = _initialUrl;
   DateTime? _lastBackPressed;
 
@@ -47,6 +56,13 @@ class _WebViewScreenState extends State<WebViewScreen> {
   void initState() {
     super.initState();
     _connectivityService = ConnectivityService();
+    _mlKitProvider = MlKitLatinOcrProvider();
+    _billScanController = BillScanController(
+      ocrProvider: FallbackOcrProvider(
+        primary: _mlKitProvider,
+        fallback: const TesseractOcrProvider(),
+      ),
+    );
     _initController();
     _listenConnectivity();
   }
@@ -62,11 +78,15 @@ class _WebViewScreenState extends State<WebViewScreen> {
             setState(() {
               _isLoading = true;
               _hasError = false;
+              _isWebViewReady = false;
               _currentUrl = url;
             });
           },
           onPageFinished: (url) {
-            setState(() => _isLoading = false);
+            setState(() {
+              _isLoading = false;
+              _isWebViewReady = true;
+            });
           },
           onWebResourceError: _handleWebResourceError,
           onNavigationRequest: _handleNavigationRequest,
@@ -75,6 +95,10 @@ class _WebViewScreenState extends State<WebViewScreen> {
       ..addJavaScriptChannel(
         'AbmitiNative',
         onMessageReceived: _handleNativeMessage,
+      )
+      ..addJavaScriptChannel(
+        'AbmitiBridge',
+        onMessageReceived: _handleBridgeMessage,
       )
       ..loadRequest(Uri.parse(_initialUrl));
   }
@@ -131,6 +155,42 @@ class _WebViewScreenState extends State<WebViewScreen> {
     }
   }
 
+  Future<void> _handleBridgeMessage(JavaScriptMessage message) async {
+    Map<String, dynamic> decoded;
+    try {
+      final raw = jsonDecode(message.message);
+      if (raw is! Map<String, dynamic>) return;
+      decoded = raw;
+    } catch (_) {
+      return;
+    }
+
+    if (decoded['type'] != 'scanBill') return;
+
+    final source = BillScanSource.fromWire(decoded['source'] as String?);
+    final hint = OcrLanguageHint.fromWire(decoded['language'] as String?);
+
+    final payload = await _billScanController.scan(source: source, hint: hint);
+    if (!mounted) return;
+
+    if (!payload.ok) {
+      switch (payload.error) {
+        case 'permission_denied':
+          _showBengaliToast('ক্যামেরার অনুমতি দেওয়া হয়নি');
+        case 'no_text':
+          _showBengaliToast('ছবিতে কোনো লেখা পাওয়া যায়নি');
+        case 'failed':
+          _showBengaliToast('বিল স্ক্যান করা যায়নি, আবার চেষ্টা করুন');
+        case 'cancelled':
+          break;
+      }
+    }
+
+    if (_isWebViewReady) {
+      await _controller.runJavaScript(payload.toDispatchJavaScript());
+    }
+  }
+
   Future<void> _handlePopInvoked(bool didPop, Object? result) async {
     if (didPop) return;
 
@@ -141,31 +201,36 @@ class _WebViewScreenState extends State<WebViewScreen> {
     }
   }
 
+  void _showBengaliToast(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).clearSnackBars();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          message,
+          style: const TextStyle(
+            color: AppColors.paper,
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        duration: const Duration(seconds: 2),
+        backgroundColor: AppColors.terraDark,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+        ),
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+      ),
+    );
+  }
+
   void _showExitToast() {
     final now = DateTime.now();
     if (_lastBackPressed == null ||
         now.difference(_lastBackPressed!) > const Duration(seconds: 2)) {
       _lastBackPressed = now;
-      ScaffoldMessenger.of(context).clearSnackBars();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text(
-            'আবার চাপলে অ্যাপ বন্ধ হবে',
-            style: TextStyle(
-              color: AppColors.paper,
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-          duration: const Duration(seconds: 2),
-          backgroundColor: AppColors.terraDark,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-          ),
-          margin: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-        ),
-      );
+      _showBengaliToast('আবার চাপলে অ্যাপ বন্ধ হবে');
     } else {
       SystemNavigator.pop();
     }
@@ -183,6 +248,7 @@ class _WebViewScreenState extends State<WebViewScreen> {
   void dispose() {
     _connectivitySubscription.cancel();
     _connectivityService.dispose();
+    _mlKitProvider.dispose();
     super.dispose();
   }
 
