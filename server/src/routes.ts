@@ -10,6 +10,7 @@ import payableRouter from './modules/payable/payable.routes';
 import receivableRouter from './modules/receivable/receivable.routes';
 import quickExpenseRouter from './modules/quick-expense/quick-expense.routes';
 import mcpRouter from './mcp/http';
+import accountingRouter from './modules/accounting/accounting.routes';
 
 import { env } from './config/env';
 
@@ -438,6 +439,7 @@ export const registerRoutes = (app: Express): void => {
   app.use(`${API_V1}/receivables`, receivableRouter);
   app.use(`${API_V1}/quick-expenses`, quickExpenseRouter);
   app.use(`${API_V1}/mcp`, mcpRouter);
+  app.use(`${API_V1}/accounting`, accountingRouter);
   app.use(`${API_V1}`, adminRouter);
 };
 

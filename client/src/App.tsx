@@ -24,6 +24,7 @@ import PayablesPage   from '@/pages/PayablesPage';
 import ReceivablesPage from '@/pages/ReceivablesPage';
 import CategoryReportPage from '@/pages/CategoryReportPage';
 import TransactionStatementPage from '@/pages/TransactionStatementPage';
+import AccountingPage from '@/pages/AccountingPage';
 import ProfilePage from '@/pages/ProfilePage';
 import GoogleAuthCallback from '@/pages/GoogleAuthCallback';
 import AdminDashboardPage from '@/pages/admin/AdminDashboardPage';
@@ -152,6 +153,7 @@ export default function App() {
           <Route path="/categories" element={<CategoriesPage />} />
           <Route path="/category-report" element={<CategoryReportPage />} />
           <Route path="/transaction-statement" element={<TransactionStatementPage />} />
+          <Route path="/accounting" element={<AccountingPage />} />
           <Route path="/profile" element={<ProfilePage />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
