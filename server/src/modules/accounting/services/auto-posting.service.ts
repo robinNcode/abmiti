@@ -22,6 +22,24 @@ export interface EntryLikeForPosting {
   parsedFromSms?: boolean;
 }
 
+function toLocalDateString(date: Date | string): string {
+  if (typeof date === 'string') {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(date)) return date;
+    const parsed = new Date(date);
+    if (!Number.isNaN(parsed.getTime())) {
+      const y = parsed.getFullYear();
+      const m = String(parsed.getMonth() + 1).padStart(2, '0');
+      const d = String(parsed.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+    return date.slice(0, 10);
+  }
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
 export class AutoPostingService {
   constructor(
     private readonly accountRepo: ILedgerAccountRepository,
@@ -100,12 +118,39 @@ export class AutoPostingService {
     config: AccountingConfig,
     entryType: EntryLikeForPosting['type'],
     categoryName: string,
+    note?: string,
   ): ILedgerAccount {
     const byCode = new Map(accounts.map((a) => [a.code, a]));
-    const norm = categoryName.trim().toLowerCase();
+    const normCat = categoryName.trim().toLowerCase();
+    const normNote = (note ?? '').trim().toLowerCase();
+
+    // DPS / Savings entered under Expense should still capitalize into DPS Savings (1300)
+    // rather than polluting Miscellaneous Expense (5900).
+    if (
+      entryType === 'expense' &&
+      (normCat === 'savings' || normCat.includes('dps') || normNote.includes('dps'))
+    ) {
+      const dpsAcc = byCode.get('1300');
+      if (dpsAcc) return dpsAcc;
+    }
+
+    // Check specific note keywords first (e.g. "Wifi bill" under Home -> 5310 Internet,
+    // "Mobile Bill" under Utility -> 5200 Mobile Recharge) before broader category rules.
+    if (normNote) {
+      for (const rule of config.categoryMappings) {
+        if (rule.entryType === entryType && normNote.includes(rule.keyword.toLowerCase())) {
+          const hit = byCode.get(rule.accountCode);
+          if (hit) return hit;
+        }
+      }
+      if (entryType === 'expense' && (normNote.includes('mobile bill') || normNote.includes('mobile recharge'))) {
+        const mobileAcc = byCode.get('5200');
+        if (mobileAcc) return mobileAcc;
+      }
+    }
 
     for (const rule of config.categoryMappings) {
-      if (rule.entryType === entryType && norm.includes(rule.keyword.toLowerCase())) {
+      if (rule.entryType === entryType && normCat.includes(rule.keyword.toLowerCase())) {
         const hit = byCode.get(rule.accountCode);
         if (hit) return hit;
       }
@@ -129,12 +174,9 @@ export class AutoPostingService {
 
     const { accounts, config } = await this.ensureUserConfigured(userId);
     const assetAcc = this.resolveAssetAccount(accounts, config, entry.source, entry.accountId);
-    const counterAcc = this.resolveCounterAccount(accounts, config, entry.type, categoryName);
+    const counterAcc = this.resolveCounterAccount(accounts, config, entry.type, categoryName, entry.note);
 
-    const entryDate =
-      entry.date instanceof Date
-        ? entry.date.toISOString().slice(0, 10)
-        : String(entry.date).slice(0, 10);
+    const entryDate = toLocalDateString(entry.date);
     const description = entry.note?.trim() || `${entry.type}: ${categoryName}`;
     const isDebitToAsset = entry.type === 'income';
 
@@ -235,6 +277,14 @@ export class AutoPostingService {
         ],
       });
       feeEntry = res.entry;
+    }
+
+    if (fromAcc.meta?.legacyAccountId) {
+      const totalDebitBdt = (input.amountPaisa + (input.feePaisa ?? 0)) / 100;
+      await container.accountRepo.updateBalance(userId, String(fromAcc.meta.legacyAccountId), -totalDebitBdt);
+    }
+    if (toAcc.meta?.legacyAccountId) {
+      await container.accountRepo.updateBalance(userId, String(toAcc.meta.legacyAccountId), input.amountPaisa / 100);
     }
 
     return { transferEntry, feeEntry };

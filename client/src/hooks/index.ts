@@ -199,8 +199,31 @@ export const useCreateAccount = () => {
   const { t } = useTranslation();
   return useMutation({
     mutationFn: accountsApi.create,
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['accounts'] }); toast.success(t('Account created')); },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['accounts'] });
+      qc.invalidateQueries({ queryKey: ['ledger-accounts'] });
+      qc.invalidateQueries({ queryKey: ['financial-statements'] });
+      qc.invalidateQueries({ queryKey: ['net-worth'] });
+      toast.success(t('Account created'));
+    },
     onError: (e: unknown) => toast.error(localizedApiError(e, t, 'Failed to create account')),
+  });
+};
+
+export const useUpdateAccount = () => {
+  const qc = useQueryClient();
+  const { t } = useTranslation();
+  return useMutation({
+    mutationFn: ({ id, dto }: { id: string; dto: Parameters<typeof accountsApi.update>[1] }) =>
+      accountsApi.update(id, dto),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['accounts'] });
+      qc.invalidateQueries({ queryKey: ['ledger-accounts'] });
+      qc.invalidateQueries({ queryKey: ['financial-statements'] });
+      qc.invalidateQueries({ queryKey: ['net-worth'] });
+      toast.success(t('Account updated'));
+    },
+    onError: (e: unknown) => toast.error(localizedApiError(e, t, 'Failed to update account')),
   });
 };
 
@@ -209,7 +232,13 @@ export const useDeleteAccount = () => {
   const { t } = useTranslation();
   return useMutation({
     mutationFn: accountsApi.remove,
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['accounts'] }); toast.success(t('Account deleted')); },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['accounts'] });
+      qc.invalidateQueries({ queryKey: ['ledger-accounts'] });
+      qc.invalidateQueries({ queryKey: ['financial-statements'] });
+      qc.invalidateQueries({ queryKey: ['net-worth'] });
+      toast.success(t('Account deleted'));
+    },
     onError: (e: unknown) => toast.error(localizedApiError(e, t, 'Cannot delete account')),
   });
 };
