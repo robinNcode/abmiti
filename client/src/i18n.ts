@@ -978,6 +978,20 @@ const extraEn = {
   'Subscribe to Pro': 'Subscribe to Pro',
   'Sign Up & Subscribe': 'Sign Up & Subscribe',
   'Secure payment via SSLCommerz (bKash, Nagad, Cards, Bank)': 'Secure payment via SSLCommerz (bKash, Nagad, Cards, Bank)',
+  'Ledger (V2)': 'Ledger (V2)',
+  'Double-Entry Ledger': 'Double-Entry Ledger',
+  'Salary Allocation': 'Salary Allocation',
+  'General Ledger': 'General Ledger',
+  'Trial Balance': 'Trial Balance',
+  'P&L & Balance Sheet': 'P&L & Balance Sheet',
+  'Chart of Accounts': 'Chart of Accounts',
+  'SMS & Review Queue': 'SMS & Review Queue',
+  'Migration': 'Migration',
+  'Post Journal Entry': 'Post Journal Entry',
+  'Salary Cycle': 'Salary Cycle',
+  'Calendar': 'Calendar',
+  'Sources of Funds': 'Sources of Funds',
+  'Uses of Funds': 'Uses of Funds',
 };
 
 const extraBn: Record<string, string> = {
@@ -1953,6 +1967,20 @@ const extraBn: Record<string, string> = {
   'Subscribe to Pro': 'প্রো সাবস্ক্রাইব করুন',
   'Sign Up & Subscribe': 'সাইন আপ ও সাবস্ক্রাইব করুন',
   'Secure payment via SSLCommerz (bKash, Nagad, Cards, Bank)': 'SSLCommerz-এর মাধ্যমে নিরাপদ পেমেন্ট (বিকাশ, নগদ, কার্ড, ব্যাংক)',
+  'Ledger (V2)': 'খতিয়ান (V2)',
+  'Double-Entry Ledger': 'দ্বৈত-দাখিলা খতিয়ান',
+  'Salary Allocation': 'বেতন বণ্টন',
+  'General Ledger': 'সাধারণ খতিয়ান',
+  'Trial Balance': 'রেওয়ামিল',
+  'P&L & Balance Sheet': 'লাভ-ক্ষতি ও স্থিতিপত্র',
+  'Chart of Accounts': 'হিসাবের তালিকা',
+  'SMS & Review Queue': 'এসএমএস ও রিভিউ তালিকা',
+  'Migration': 'মাইগ্রেশন',
+  'Post Journal Entry': 'জাবেদা দাখিল করুন',
+  'Salary Cycle': 'বেতন চক্র',
+  'Calendar': 'ক্যালেন্ডার',
+  'Sources of Funds': 'তহবিলের উৎস',
+  'Uses of Funds': 'তহবিলের ব্যবহার',
 };
 
 const resources = {

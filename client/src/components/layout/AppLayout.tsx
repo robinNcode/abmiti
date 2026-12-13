@@ -12,7 +12,8 @@ import {
   CreditCard,
   ArrowDownLeft,
   PieChart,
-  ScanLine
+  ScanLine,
+  BookOpen
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useAuthStore } from "@/store/authStore";
@@ -48,6 +49,7 @@ const INSIGHTS: NavItem[] = [
   { to: "/categories", icon: Tag, label: "Categories" },
   { to: "/analytics", icon: BarChart2, label: "Analytics" },
   { to: "/category-report", icon: FileText, label: "Report" },
+  { to: "/accounting", icon: BookOpen, label: "Ledger (V2)" },
 ];
 
 const MORE: NavItem[] = [

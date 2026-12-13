@@ -131,4 +131,8 @@ export const env = {
   SSLCOMMERZ_STORE_ID: optional('SSLCOMMERZ_STORE_ID'),
   SSLCOMMERZ_STORE_PASSWORD: optional('SSLCOMMERZ_STORE_PASSWORD'),
   SSLCOMMERZ_SANDBOX: optional('SSLCOMMERZ_SANDBOX', 'true') === 'true',
+
+  // Accounting V2
+  ACCOUNTING_V2: optional('ACCOUNTING_V2', 'false') === 'true',
+  TRANSFER_MATCH_WINDOW_HOURS: Number(optional('TRANSFER_MATCH_WINDOW_HOURS', '24')),
 } as const;
