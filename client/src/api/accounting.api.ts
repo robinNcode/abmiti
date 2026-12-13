@@ -98,4 +98,19 @@ export const accountingApi = {
 
   migrateApply: () =>
     apiClient.post('/accounting/migrate/apply').then((r) => r.data.data),
+
+  postTransfer: (body: {
+    fromAccountId: string;
+    toAccountId: string;
+    amount: string;
+    fee?: string;
+    entryDate: string;
+    description?: string;
+  }) => apiClient.post('/accounting/transfer', body).then((r) => r.data.data),
+
+  getAdminConfig: () =>
+    apiClient.get('/admin/accounting-config').then((r) => r.data.data),
+
+  saveAdminConfig: (body: any) =>
+    apiClient.put('/admin/accounting-config', body).then((r) => r.data.data),
 };

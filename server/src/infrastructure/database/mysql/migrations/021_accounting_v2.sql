@@ -1,4 +1,4 @@
--- Abmiti Double-Entry Accounting V2 Schema (MySQL 8+)
+-- migrate:up
 
 CREATE TABLE IF NOT EXISTS ledger_accounts (
   id          VARCHAR(36)  NOT NULL PRIMARY KEY,
@@ -107,3 +107,11 @@ CREATE TABLE IF NOT EXISTS recurring_income_rules (
   INDEX idx_recurring_income_user (user_id, is_active),
   CONSTRAINT fk_recurring_income_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) CHARACTER SET utf8mb4;
+
+-- migrate:down
+DROP TABLE IF EXISTS recurring_income_rules;
+DROP TABLE IF EXISTS journal_lines;
+DROP TABLE IF EXISTS journal_entries;
+DROP TABLE IF EXISTS periods;
+DROP TABLE IF EXISTS source_events;
+DROP TABLE IF EXISTS ledger_accounts;

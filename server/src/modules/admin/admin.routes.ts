@@ -26,6 +26,8 @@ router.post('/posts/upload-image', authenticate, requireAdmin, adminController.u
 router.put('/posts', authenticate, requireAdmin, adminController.savePost);
 router.delete('/posts/:id', authenticate, requireAdmin, adminController.deletePost);
 router.put('/config', authenticate, requireAdmin, adminController.saveConfig);
+router.get('/admin/accounting-config', authenticate, requireAdmin, adminController.getAccountingConfig);
+router.put('/admin/accounting-config', authenticate, requireAdmin, adminController.saveAccountingConfig);
 router.post('/notifications', authenticate, requireAdmin, adminController.sendNotification);
 router.delete('/admin/notifications/:id', authenticate, requireAdmin, adminController.deleteNotification);
 

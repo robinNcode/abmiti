@@ -60,9 +60,9 @@ const MORE: NavItem[] = [
 const MOBILE_NAV: NavItem[] = [
   OVERVIEW[0],
   OVERVIEW[1],
-  PLANNING[0],
-  INSIGHTS[0],
-  MORE[1],
+  PLANNING[3],
+  INSIGHTS[2],
+  MORE[0],
 ];
 
 function NavGroup({ title, items }: { title: string; items: NavItem[] }) {

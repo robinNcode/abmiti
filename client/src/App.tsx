@@ -35,6 +35,7 @@ import AdminContactsPage from '@/pages/admin/AdminContactsPage';
 import AdminNotificationsPage from '@/pages/admin/AdminNotificationsPage';
 import AdminPaymentsPage from '@/pages/admin/AdminPaymentsPage';
 import AdminConfigPage from '@/pages/admin/AdminConfigPage';
+import AdminAccountingPage from '@/pages/admin/AdminAccountingPage';
 import SupportPage from '@/pages/SupportPage';
 import BlogPostPage from '@/pages/BlogPostPage';
 import PricingPage from '@/pages/PricingPage';
@@ -141,6 +142,7 @@ export default function App() {
           <Route path="/admin/notifications" element={<AdminNotificationsPage />} />
           <Route path="/admin/payments" element={<AdminPaymentsPage />} />
           <Route path="/admin/config" element={<AdminConfigPage />} />
+          <Route path="/admin/accounting" element={<AdminAccountingPage />} />
         </Route>
 
         <Route element={<PrivateRoute><UserRoute><AppLayout /></UserRoute></PrivateRoute>}>

@@ -49,6 +49,16 @@ router.post(
 );
 router.post('/journal/:id/reverse', accountingController.reverseJournal);
 router.post(
+  '/transfer',
+  [
+    body('fromAccountId').isString().notEmpty(),
+    body('toAccountId').isString().notEmpty(),
+    body('amount').notEmpty(),
+    validate,
+  ],
+  accountingController.postTransfer,
+);
+router.post(
   '/opening-balances',
   [body('asOfDate').isString().notEmpty(), body('items').isArray({ min: 1 }), validate],
   accountingController.postOpeningBalances,
