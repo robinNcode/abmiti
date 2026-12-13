@@ -49,6 +49,7 @@ export class AccountingReportService {
       const t = totals.get(acc.id);
       if (!t || (t.debitPaisa === 0 && t.creditPaisa === 0)) continue;
       const net = this.signedBalance(acc, t.debitPaisa, t.creditPaisa);
+      if (net === 0) continue;
       const debitPaisa =
         (acc.normalSide === 'DEBIT' && net >= 0) || (acc.normalSide === 'CREDIT' && net < 0)
           ? Math.abs(net)
