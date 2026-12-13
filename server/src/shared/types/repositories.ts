@@ -3,6 +3,7 @@ import {
   IEntryFilters, IPaginationOptions, IPaginatedResult, EntryType,
   IPayable, IPayableInput, INetPosition,
   IReceivable, IReceivableInput, IQuickExpenseItem,
+  IMcpToken, IMcpTokenCreateInput,
 } from './index';
 
 // ── User Repository ─────────────────────────────────────────
@@ -202,5 +203,14 @@ export interface IReceivableRepository {
   /** Atomically decrement received_amount and reopen if settled. Returns updated receivable. */
   reverseCollection(userId: string, id: string, amount: number): Promise<IReceivable | null>;
   cancel(userId: string, id: string): Promise<IReceivable | null>;
+}
+
+// ── MCP Token Repository ─────────────────────────────────────
+export interface IMcpTokenRepository {
+  create(data: IMcpTokenCreateInput): Promise<IMcpToken>;
+  findByUser(userId: string): Promise<IMcpToken[]>;
+  findActiveByHash(tokenHash: string): Promise<IMcpToken | null>;
+  touchLastUsed(id: string): Promise<void>;
+  revoke(id: string, userId: string): Promise<boolean>;
 }
 

@@ -16,6 +16,12 @@ dependencies:
   # WebView
   webview_flutter: ^4.7.0
 
+  # On-device bill scanning & OCR
+  image_picker: ^1.2.4
+  google_mlkit_text_recognition: ^1.0.3
+  tesseract_ocr: ^0.6.0
+  image: ^4.3.0
+
   # Connectivity
   connectivity_plus: ^7.3.2
 
@@ -60,4 +66,5 @@ flutter:
 
   assets:
     - assets/icons/
+    - assets/tessdata/
 

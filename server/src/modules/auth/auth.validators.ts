@@ -20,3 +20,7 @@ export const updateProfileValidator = [
   body('name').optional().trim().isLength({ min: 1, max: 80 }).withMessage('Name must be 1-80 characters'),
   body('avatar').optional().isString().withMessage('Avatar must be a string'),
 ];
+
+export const createMcpTokenValidator = [
+  body('name').trim().notEmpty().withMessage('Token name is required').isLength({ max: 80 }).withMessage('Token name must be at most 80 characters'),
+];

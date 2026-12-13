@@ -9,6 +9,7 @@ import { MongoSummaryRepository }  from './infrastructure/repositories/mongodb/s
 import { MongoBudgetRepository }   from './infrastructure/repositories/mongodb/budget.mongo.repo';
 import { MongoPayableRepository }  from './infrastructure/repositories/mongodb/payable.mongo.repo';
 import { MongoReceivableRepository } from './infrastructure/repositories/mongodb/receivable.mongo.repo';
+import { MongoMcpTokenRepository } from './infrastructure/repositories/mongodb/mcp-token.mongo.repo';
 
 // MySQL repositories
 import { MySQLUserRepository }     from './infrastructure/repositories/mysql/user.mysql.repo';
@@ -19,6 +20,7 @@ import { MySQLSummaryRepository }  from './infrastructure/repositories/mysql/sum
 import { MySQLBudgetRepository }   from './infrastructure/repositories/mysql/budget.mysql.repo';
 import { MySQLPayableRepository }  from './infrastructure/repositories/mysql/payable.mysql.repo';
 import { MySQLReceivableRepository } from './infrastructure/repositories/mysql/receivable.mysql.repo';
+import { MySQLMcpTokenRepository } from './infrastructure/repositories/mysql/mcp-token.mysql.repo';
 
 // Repository interfaces
 import {
@@ -30,6 +32,7 @@ import {
   IBudgetRepository,
   IPayableRepository,
   IReceivableRepository,
+  IMcpTokenRepository,
 } from './shared/types/repositories';
 
 export interface AppContainer {
@@ -41,6 +44,7 @@ export interface AppContainer {
   budgetRepo:   IBudgetRepository;
   payableRepo:  IPayableRepository;
   receivableRepo: IReceivableRepository;
+  mcpTokenRepo: IMcpTokenRepository;
 }
 
 function buildContainer(): AppContainer {
@@ -54,6 +58,7 @@ function buildContainer(): AppContainer {
       budgetRepo:   new MySQLBudgetRepository(),
       payableRepo:  new MySQLPayableRepository(),
       receivableRepo: new MySQLReceivableRepository(),
+      mcpTokenRepo: new MySQLMcpTokenRepository(),
     };
   }
   // default: mongodb
@@ -66,6 +71,7 @@ function buildContainer(): AppContainer {
     budgetRepo:   new MongoBudgetRepository(),
     payableRepo:  new MongoPayableRepository(),
     receivableRepo: new MongoReceivableRepository(),
+    mcpTokenRepo: new MongoMcpTokenRepository(),
   };
 }
 

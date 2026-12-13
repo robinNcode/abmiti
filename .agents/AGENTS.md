@@ -23,6 +23,8 @@ No monorepo root `package.json`. Work in the relevant package.
 ```bash
 cd server && npm install && npm run dev          # API :5000
 cd server && npm run migrate:mysql               # MySQL only
+cd server && npm run test:mcp                    # MCP integration tests
+cd server && npm run mcp:stdio                   # Local stdio MCP server
 cd client && npm install && npm run dev          # http://localhost:5173/abmiti/
 cd mobile && flutter pub get && flutter analyze
 ```

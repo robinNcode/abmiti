@@ -1,6 +1,13 @@
 export type EntryType    = 'income' | 'expense' | 'investment' | 'savings' | 'payable' | 'receivable';
 export type PaymentSource = 'bank' | 'bkash' | 'nagad' | 'cash' | 'card' | 'other';
 
+export interface UserEntitlements {
+  billScan: boolean;
+  plan: string | null;
+  status: 'active' | 'expired' | 'none';
+  expiresAt: string | null;
+}
+
 export interface User {
   _id: string;
   id?: string;
@@ -9,6 +16,7 @@ export interface User {
   budget: number;
   avatar?: string;
   userType: 'admin' | 'user';
+  entitlements?: UserEntitlements;
 }
 
 export interface IBudget {

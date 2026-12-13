@@ -1,5 +1,8 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import { useForm } from 'react-hook-form';
+import { useNavigate } from 'react-router-dom';
+import toast from 'react-hot-toast';
+import { Camera, Image as ImageIcon, Lock, ScanLine } from 'lucide-react';
 import {
   useCreateEntry,
   useCategories,
@@ -12,6 +15,9 @@ import { PaymentSource, EntryType } from '@/types';
 import { Spinner, Modal } from '@/components/ui';
 import { sourceLabel, cx, categoryTypeForEntry, formatBDT } from '@/utils';
 import { useTranslation } from 'react-i18next';
+import { useBillScan } from '@/features/billScan/useBillScan';
+import { ConfidenceLevel, ParsedReceipt } from '@/features/billScan/receiptParser';
+import { ScanLanguage } from '@/features/billScan/bridge';
 
 interface Props {
   onSuccess?: () => void;
@@ -31,7 +37,14 @@ export default function ExpenseForm({
   initialCategoryId,
 }: Props) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const [showAddCat, setShowAddCat] = useState(false);
+  const [showScanOptions, setShowScanOptions] = useState(false);
+  const [scanLang, setScanLang] = useState<ScanLanguage>('auto');
+  const [scanBanner, setScanBanner] = useState(false);
+  const [scanConfidence, setScanConfidence] = useState<
+    Partial<Record<'amount' | 'date' | 'note' | 'categoryId', ConfidenceLevel>>
+  >({});
   const [newCatName, setNewCatName] = useState('');
   const [newCatIcon, setNewCatIcon] = useState('🏷️');
   const [newCatColor, setNewCatColor] = useState('#BF6046');
@@ -62,6 +75,90 @@ export default function ExpenseForm({
   const { data: categories = [] } = useCategories(categoryType);
   const { data: accounts = [] } = useAccounts();
   const selectedCat = watch('categoryId');
+
+  const applyScannedReceipt = useCallback(
+    (parsed: ParsedReceipt) => {
+      const currentAmount = watch('amount').trim();
+      const currentNote = watch('note').trim();
+      const hasUserInput =
+        (currentAmount !== '' && currentAmount !== String(initialAmount ?? '')) ||
+        (currentNote !== '' && currentNote !== (initialNote ?? ''));
+
+      if (
+        hasUserInput &&
+        !window.confirm(t('Replace your typed values with scanned bill data?'))
+      ) {
+        return;
+      }
+
+      const nextConf: Partial<Record<'amount' | 'date' | 'note' | 'categoryId', ConfidenceLevel>> = {};
+
+      if (parsed.amount) {
+        setValue('amount', String(parsed.amount.value), { shouldDirty: true });
+        nextConf.amount = parsed.amount.confidence;
+      }
+      if (parsed.date) {
+        setValue('date', parsed.date.value, { shouldDirty: true });
+        nextConf.date = parsed.date.confidence;
+      }
+      if (parsed.categoryId) {
+        setValue('categoryId', parsed.categoryId.value, { shouldDirty: true });
+        nextConf.categoryId = parsed.categoryId.confidence;
+      }
+
+      const noteParts: string[] = [];
+      if (parsed.merchant?.value) noteParts.push(parsed.merchant.value);
+      if (parsed.note) noteParts.push(parsed.note);
+      const combinedNote = noteParts.join(' — ').slice(0, 500);
+      if (combinedNote) {
+        setValue('note', combinedNote, { shouldDirty: true });
+        nextConf.note = parsed.merchant?.confidence ?? 'medium';
+      }
+
+      setScanConfidence(nextConf);
+      setScanBanner(true);
+      setShowScanOptions(false);
+    },
+    [initialAmount, initialNote, setValue, t, watch],
+  );
+
+  const handleScanError = useCallback(
+    (code: string) => {
+      setShowScanOptions(false);
+      switch (code) {
+        case 'nothing_parsed':
+        case 'no_text':
+          toast.error(t('Could not extract bill details. Please enter manually.'));
+          break;
+        case 'timeout':
+          toast.error(t('Bill scan timed out. Please try again.'));
+          break;
+        case 'permission_denied':
+          toast.error(t('Camera permission is required to scan bills.'));
+          break;
+        default:
+          toast.error(t('Bill scan failed. Please try again.'));
+      }
+    },
+    [t],
+  );
+
+  const {
+    nativeAvailable,
+    isEntitled,
+    verifying,
+    status: scanStatus,
+    startScan,
+  } = useBillScan({
+    categories,
+    onParsed: applyScannedReceipt,
+    onRequireUpgrade: () => {
+      setShowScanOptions(false);
+      toast(t('Upgrade to Premium to unlock on-device Bill Scan'));
+      navigate('/support');
+    },
+    onError: handleScanError,
+  });
 
   const selectedLine = useMemo(() => {
     if (!budget?.lines || !selectedLineId) return null;
@@ -161,11 +258,115 @@ export default function ExpenseForm({
       source: 'cash',
       date: new Date().toISOString().split('T')[0],
     });
+    setScanBanner(false);
+    setScanConfidence({});
     onSuccess?.();
   });
 
+  const scanHighlightClass = (field: 'amount' | 'date' | 'note') => {
+    const conf = scanConfidence[field];
+    if (!conf) return '';
+    return conf === 'low'
+      ? 'border-mustard bg-mustard/10 ring-1 ring-mustard/40'
+      : 'border-sage bg-sage/5 ring-1 ring-sage/30';
+  };
+
   return (
     <form onSubmit={onSubmit} className="space-y-3">
+      {/* Native Shell Bill Scan Button (hidden in plain browser) */}
+      {nativeAvailable && type === 'expense' && (
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              disabled={verifying || scanStatus === 'scanning'}
+              onClick={() => {
+                if (!isEntitled) {
+                  toast(t('Upgrade to Premium to unlock on-device Bill Scan'));
+                  navigate('/support');
+                  return;
+                }
+                setShowScanOptions((v) => !v);
+              }}
+              className={cx(
+                'w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl border text-xs font-semibold transition-all',
+                isEntitled
+                  ? 'border-terra/40 bg-terra/5 text-terra hover:bg-terra/10'
+                  : 'border-paper-mist2 bg-paper-mist text-ink/70 hover:border-mustard',
+              )}
+            >
+              {verifying || scanStatus === 'scanning' ? (
+                <>
+                  <Spinner />
+                  <span>{t('Scanning receipt…')}</span>
+                </>
+              ) : (
+                <>
+                  {isEntitled ? <ScanLine size={15} /> : <Lock size={14} />}
+                  <span>{t('Scan bill')}</span>
+                  {!isEntitled && (
+                    <span className="ml-1 px-1.5 py-0.5 text-[10px] rounded-full bg-mustard/20 text-mustard-dark font-bold">
+                      {t('Premium')}
+                    </span>
+                  )}
+                </>
+              )}
+            </button>
+          </div>
+
+          {showScanOptions && isEntitled && (
+            <div className="p-2.5 rounded-xl border border-paper-mist2 bg-paper-mist space-y-2">
+              <div className="flex items-center justify-between text-[11px] text-ink/70">
+                <span className="font-semibold">{t('Scan language')}</span>
+                <div className="flex gap-1">
+                  {(['auto', 'en', 'bn'] as ScanLanguage[]).map((lang) => (
+                    <button
+                      key={lang}
+                      type="button"
+                      onClick={() => setScanLang(lang)}
+                      className={cx(
+                        'px-2 py-0.5 rounded-md text-[10px] font-semibold border transition-all',
+                        scanLang === lang
+                          ? 'bg-ink text-white border-ink'
+                          : 'bg-white border-paper-mist2 text-ink/70',
+                      )}
+                    >
+                      {lang === 'auto' ? t('Auto') : lang === 'en' ? t('English') : t('Bengali')}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => startScan('camera', scanLang)}
+                  className="flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg bg-terra text-white text-xs font-semibold"
+                >
+                  <Camera size={14} />
+                  <span>{t('Scan from Camera')}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => startScan('gallery', scanLang)}
+                  className="flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg border border-paper-mist2 bg-white text-ink text-xs font-semibold"
+                >
+                  <ImageIcon size={14} />
+                  <span>{t('Choose from Gallery')}</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {scanBanner && (
+            <div className="p-2.5 rounded-xl border border-mustard/40 bg-mustard/10 text-xs text-ink">
+              <p className="font-semibold">{t('Review before saving')}</p>
+              <p className="text-[11px] text-ink/70 mt-0.5">
+                {t('Auto-filled from bill scan. Please verify all fields before saving.')}
+              </p>
+            </div>
+          )}
+        </div>
+      )}
       {/* Budget Line Selector & Sub-items (for expense type) */}
       {budget && budget.lines.length > 0 && type === 'expense' && (
         <div className="space-y-2 pb-2.5 border-b border-paper-mist">
@@ -347,19 +548,61 @@ export default function ExpenseForm({
 
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="label">{t('Amount (BDT) *')}</label>
+          <div className="flex items-center justify-between mb-1">
+            <label className="label mb-0">{t('Amount (BDT) *')}</label>
+            {scanConfidence.amount && (
+              <span
+                className={cx(
+                  'text-[10px] font-semibold px-1.5 py-0.5 rounded',
+                  scanConfidence.amount === 'low'
+                    ? 'bg-mustard/20 text-mustard-dark'
+                    : 'bg-sage/15 text-sage',
+                )}
+              >
+                {scanConfidence.amount === 'low' ? t('low confidence') : t('from scan')}
+              </span>
+            )}
+          </div>
           <input {...register('amount', { required: true })} type="number" step="0.01" min="0.01"
-            placeholder="0" className="input" />
+            placeholder="0" className={cx('input', scanHighlightClass('amount'))} />
         </div>
         <div>
-          <label className="label">{t('date')}</label>
-          <input {...register('date')} type="date" className="input" />
+          <div className="flex items-center justify-between mb-1">
+            <label className="label mb-0">{t('date')}</label>
+            {scanConfidence.date && (
+              <span
+                className={cx(
+                  'text-[10px] font-semibold px-1.5 py-0.5 rounded',
+                  scanConfidence.date === 'low'
+                    ? 'bg-mustard/20 text-mustard-dark'
+                    : 'bg-sage/15 text-sage',
+                )}
+              >
+                {scanConfidence.date === 'low' ? t('low confidence') : t('from scan')}
+              </span>
+            )}
+          </div>
+          <input {...register('date')} type="date" className={cx('input', scanHighlightClass('date'))} />
         </div>
       </div>
 
       <div>
-        <label className="label">{t('Description')}</label>
-        <input {...register('note')} placeholder={t('House rent, groceries...')} className="input" />
+        <div className="flex items-center justify-between mb-1">
+          <label className="label mb-0">{t('Description')}</label>
+          {scanConfidence.note && (
+            <span
+              className={cx(
+                'text-[10px] font-semibold px-1.5 py-0.5 rounded',
+                scanConfidence.note === 'low'
+                  ? 'bg-mustard/20 text-mustard-dark'
+                  : 'bg-sage/15 text-sage',
+              )}
+            >
+              {scanConfidence.note === 'low' ? t('low confidence') : t('from scan')}
+            </span>
+          )}
+        </div>
+        <input {...register('note')} placeholder={t('House rent, groceries...')} className={cx('input', scanHighlightClass('note'))} />
       </div>
 
       {type === 'investment' && (

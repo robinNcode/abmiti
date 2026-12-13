@@ -334,3 +334,23 @@ export interface IReceivableCollectInput {
   source?: string;
   note?: string;
 }
+
+// ── MCP Personal Access Tokens ───────────────────────────────
+export interface IMcpToken {
+  _id: string;
+  userId: string;
+  name: string;
+  tokenPrefix: string;
+  tokenHash: string;
+  lastUsedAt?: Date | null;
+  revokedAt?: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface IMcpTokenCreateInput {
+  userId: string;
+  name: string;
+  tokenPrefix: string;
+  tokenHash: string;
+}

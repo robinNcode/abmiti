@@ -70,5 +70,9 @@
 		<false/>
 		<key>UIViewControllerBasedStatusBarAppearance</key>
 		<false/>
+		<key>NSCameraUsageDescription</key>
+		<string>Abmiti uses your camera to scan bills and receipts on-device. বিল ও রসিদ স্ক্যান করতে Abmiti ক্যামেরা ব্যবহার করে।</string>
+		<key>NSPhotoLibraryUsageDescription</key>
+		<string>Abmiti accesses your photo library to pick bill or receipt images for on-device scanning. বিল বা রসিদের ছবি নির্বাচন করতে Abmiti আপনার ফটো লাইব্রেরি ব্যবহার করে।</string>
 	</dict>
 </plist>
