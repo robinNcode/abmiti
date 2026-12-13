@@ -42,6 +42,8 @@ export default function ExpenseForm({
   const [showScanOptions, setShowScanOptions] = useState(false);
   const [scanLang, setScanLang] = useState<ScanLanguage>('auto');
   const [scanBanner, setScanBanner] = useState(false);
+  const [lastParsedReceipt, setLastParsedReceipt] = useState<ParsedReceipt | null>(null);
+  const [showScanDetails, setShowScanDetails] = useState(false);
   const [scanConfidence, setScanConfidence] = useState<
     Partial<Record<'amount' | 'date' | 'note' | 'categoryId', ConfidenceLevel>>
   >({});
@@ -105,6 +107,9 @@ export default function ExpenseForm({
         setValue('categoryId', parsed.categoryId.value, { shouldDirty: true });
         nextConf.categoryId = parsed.categoryId.confidence;
       }
+      if (parsed.paymentSource) {
+        setValue('source', parsed.paymentSource.value, { shouldDirty: true });
+      }
 
       const noteParts: string[] = [];
       if (parsed.merchant?.value) noteParts.push(parsed.merchant.value);
@@ -115,6 +120,8 @@ export default function ExpenseForm({
         nextConf.note = parsed.merchant?.confidence ?? 'medium';
       }
 
+      setLastParsedReceipt(parsed);
+      setShowScanDetails(false);
       setScanConfidence(nextConf);
       setScanBanner(true);
       setShowScanOptions(false);
@@ -259,6 +266,8 @@ export default function ExpenseForm({
       date: new Date().toISOString().split('T')[0],
     });
     setScanBanner(false);
+    setLastParsedReceipt(null);
+    setShowScanDetails(false);
     setScanConfidence({});
     onSuccess?.();
   });
@@ -358,11 +367,80 @@ export default function ExpenseForm({
           )}
 
           {scanBanner && (
-            <div className="p-2.5 rounded-xl border border-mustard/40 bg-mustard/10 text-xs text-ink">
-              <p className="font-semibold">{t('Review before saving')}</p>
-              <p className="text-[11px] text-ink/70 mt-0.5">
+            <div className="p-2.5 rounded-xl border border-mustard/40 bg-mustard/10 text-xs text-ink space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <p className="font-semibold">{t('Review before saving')}</p>
+                {lastParsedReceipt && (lastParsedReceipt.items.length > 0 || lastParsedReceipt.rawText) && (
+                  <button
+                    type="button"
+                    onClick={() => setShowScanDetails((v) => !v)}
+                    className="text-[11px] font-semibold text-terra hover:underline"
+                  >
+                    {showScanDetails
+                      ? t('Hide scan details')
+                      : lastParsedReceipt.items.length > 0
+                        ? t('View {{count}} items', { count: lastParsedReceipt.items.length })
+                        : t('View raw text')}
+                  </button>
+                )}
+              </div>
+              <p className="text-[11px] text-ink/70">
                 {t('Auto-filled from bill scan. Please verify all fields before saving.')}
               </p>
+
+              {lastParsedReceipt && (
+                <div className="flex flex-wrap gap-1.5 pt-0.5">
+                  {lastParsedReceipt.merchant && (
+                    <span className="px-2 py-0.5 rounded-md bg-white/80 border border-paper-mist2 text-[10px] font-medium">
+                      {lastParsedReceipt.merchant.value}
+                    </span>
+                  )}
+                  {lastParsedReceipt.ticketInfo && (lastParsedReceipt.ticketInfo.from || lastParsedReceipt.ticketInfo.to) && (
+                    <span className="px-2 py-0.5 rounded-md bg-white/80 border border-paper-mist2 text-[10px] font-medium">
+                      {[lastParsedReceipt.ticketInfo.from, lastParsedReceipt.ticketInfo.to].filter(Boolean).join(' → ')}
+                      {lastParsedReceipt.ticketInfo.seats ? ` (${lastParsedReceipt.ticketInfo.seats})` : ''}
+                    </span>
+                  )}
+                  {lastParsedReceipt.breakdown.subtotal !== undefined && (
+                    <span className="px-2 py-0.5 rounded-md bg-white/80 border border-paper-mist2 text-[10px]">
+                      {t('Subtotal')}: {formatBDT(lastParsedReceipt.breakdown.subtotal)}
+                    </span>
+                  )}
+                  {lastParsedReceipt.breakdown.discount !== undefined && lastParsedReceipt.breakdown.discount > 0 && (
+                    <span className="px-2 py-0.5 rounded-md bg-sage/15 border border-sage/30 text-sage-dark text-[10px] font-medium">
+                      {t('Discount')}: -{formatBDT(lastParsedReceipt.breakdown.discount)}
+                    </span>
+                  )}
+                  {lastParsedReceipt.breakdown.vat !== undefined && lastParsedReceipt.breakdown.vat > 0 && (
+                    <span className="px-2 py-0.5 rounded-md bg-white/80 border border-paper-mist2 text-[10px]">
+                      {t('VAT')}: {formatBDT(lastParsedReceipt.breakdown.vat)}
+                    </span>
+                  )}
+                </div>
+              )}
+
+              {showScanDetails && lastParsedReceipt && (
+                <div className="pt-1.5 border-t border-mustard/25 space-y-1.5">
+                  {lastParsedReceipt.items.length > 0 && (
+                    <div className="max-h-32 overflow-y-auto space-y-0.5 text-[11px]">
+                      {lastParsedReceipt.items.map((item, idx) => (
+                        <div key={idx} className="flex justify-between gap-2 text-ink/80">
+                          <span className="truncate">
+                            {item.qty && item.qty > 1 ? `${item.qty}× ` : ''}
+                            {item.name}
+                          </span>
+                          <span className="font-mono shrink-0">{formatBDT(item.total)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {lastParsedReceipt.rawText && (
+                    <pre className="max-h-24 overflow-y-auto whitespace-pre-wrap text-[10px] text-ink/60 bg-white/70 p-1.5 rounded-lg border border-paper-mist2">
+                      {lastParsedReceipt.rawText}
+                    </pre>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </div>

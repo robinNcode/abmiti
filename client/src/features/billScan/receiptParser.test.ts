@@ -225,4 +225,187 @@ describe('parseReceipt', () => {
     expect(res.merchant).toEqual({ value: 'Chillox', confidence: 'high' });
     expect(res.categoryId).toEqual({ value: 'cat-dining', confidence: 'medium' });
   });
+
+  it('15. parses Shwapno retail invoice with NBR header, discount, rounding, and Total savings', () => {
+    const lines = [
+      "Government of the People's Republic of Bangladesh",
+      'National Board of Revenue',
+      'SHWAPNO',
+      'ACI Logistics Limited',
+      'Registered Address: 270, Tejgaon I/A, Dhaka-1208',
+      'Central VAT Reg. No. : 000005489-0203',
+      'RETAIL INVOICE',
+      'Terminal ID : D076POS1N',
+      'Invoice Number : D0762512160292 Date : 16/12/2025 15:02',
+      'SL Item Description Unit Price Qty Total',
+      '1 ACI Pure Salt 1kg 42.00 1.00 42.00',
+      '2 Sugar Loose Refined (Kg) 95.00 1.00 95.00',
+      '3 Bashundhara Toilet Tissue 100.00 1.00 100.00',
+      '7 Pran Premium Ghee- 400gm 670.00 1.00 670.00',
+      '8 Pusti Soyabean Oil 5ltr 955.00 1.00 955.00',
+      'Sub Total : 1,887.02',
+      '(-) Discount : 336.70',
+      '1,550.32',
+      '(+/-)Rounding : -0.32',
+      'Net Payable : 1,550.00',
+      'eCom Cash : 1,550.00',
+      '** DISCOUNT ITEMS **',
+      '1 ACI Pure Salt 1kg 10.20',
+      'Total savings TK. : 336.70',
+    ];
+    const res = parseReceipt(lines, CATEGORIES, REF_NOW);
+    expect(res.amount).toEqual({ value: 1550, confidence: 'high' });
+    expect(res.date).toEqual({ value: '2025-12-16', confidence: 'high' });
+    expect(res.merchant).toEqual({ value: 'SHWAPNO', confidence: 'high' });
+    expect(res.categoryId?.value).toBe('cat-grocery');
+    expect(res.paymentSource?.value).toBe('cash');
+    expect(res.breakdown.subtotal).toBe(1887.02);
+    expect(res.breakdown.discount).toBe(336.7);
+    expect(res.breakdown.totalSavings).toBe(336.7);
+    expect(res.items.length).toBe(5);
+  });
+
+  it('16. parses Shwapno invoice starting with Mushak - 6.3 and eCom Online', () => {
+    const lines = [
+      'Mushak - 6.3',
+      "Government of the People's Republic of Bangladesh",
+      'National Board of Revenue',
+      'SHWAPNO',
+      'ACI Logistics Limited',
+      'RETAIL INVOICE',
+      'Cashier : ecomd006 Terminal ID : D006POS3N',
+      'Invoice Number : D0062402020112 Date : 02/02/2024 11:13',
+      '1 Farm Egg Brown Loose(Pcs) 11.65 12.00 139.80',
+      'Sub Total : 434.80',
+      '(-) Discount : 30.44',
+      '(+/-)Rounding : -0.36',
+      'Net Payable : 404.00',
+      'eCom Online : 404.00',
+      'Your total savings today TK. : 30.44',
+    ];
+    const res = parseReceipt(lines, CATEGORIES, REF_NOW);
+    expect(res.amount).toEqual({ value: 404, confidence: 'high' });
+    expect(res.date?.value).toBe('2024-02-02');
+    expect(res.merchant?.value).toBe('SHWAPNO');
+    expect(res.paymentSource?.value).toBe('bank');
+    expect(res.categoryId?.value).toBe('cat-grocery');
+  });
+
+  it('17. parses Shwapno 2018 invoice with queries header and VAT', () => {
+    const lines = [
+      'For any queries, complaints or suggestions',
+      'Call : 16469 (9AM - 6PM) or',
+      'email: queries@shwapno.com',
+      'SHWAPNO',
+      'ACI Logistics Ltd.',
+      'D058-Uttara Sector - 3 Outlet',
+      'Invoice Number : D0581812020937 Date : 02/12/2018 19:27',
+      'Sub Total : 1,150.00',
+      '(+) VAT : 57.50',
+      '(-) Discount : 0.00',
+      'Net Payable : 1,207.50',
+    ];
+    const res = parseReceipt(lines, CATEGORIES, REF_NOW);
+    expect(res.amount).toEqual({ value: 1207.5, confidence: 'high' });
+    expect(res.date?.value).toBe('2018-12-02');
+    expect(res.merchant?.value).toBe('SHWAPNO');
+    expect(res.breakdown.vat).toBe(57.5);
+  });
+
+  it('18. parses Kacchi Bhai guest bill with Water item as Dining (not Water utility)', () => {
+    const lines = [
+      'KACCHI BHAI',
+      '36/1 Rankin Street,Old Aarong Buillding',
+      'Wari Dhaka',
+      'Phone#01322-909353',
+      'Vat Reg:002885815-0401|MUSHAK-6.3',
+      'Table: C-03',
+      'Guest Bill',
+      '-2 Basmati Kacchi (1 Person) 290.00 580.00-',
+      '-1 Badam Sharbat 90.00 90.00-',
+      '-1 Water 15.00 15.00-',
+      'GROSS Total: 685.00',
+      'NET Total: 685.00',
+    ];
+    const res = parseReceipt(lines, CATEGORIES, REF_NOW);
+    expect(res.amount).toEqual({ value: 685, confidence: 'high' });
+    expect(res.merchant?.value).toBe('KACCHI BHAI');
+    expect(res.categoryId?.value).toBe('cat-dining');
+    expect(res.items.length).toBe(3);
+    expect(res.note).toContain('Basmati Kacchi');
+  });
+
+  it("19. parses Sultan's Dine guest bill with DD-MMM-YY date and VAT", () => {
+    const lines = [
+      "Sultan's Dine",
+      'Bay-land Shopping Center,20',
+      '1st Kandirpar Laksam Road,Comilla,Bangladesh.',
+      'Phone: 01332505950',
+      'BIN: 007264774-0601 Mushak-6.3',
+      'Table: A-01',
+      'Guest Bill',
+      'Date:03-May-26',
+      '-1 Beef Chap With Polaw 250.00 250.00-',
+      '-5 Kacchi Half.1 Person 299.00 1,495.00-',
+      '-1 Water-(Small).V (20) 19.05 19.05-',
+      'GROSS Total: 2,294.05',
+      '-C22:VAT (Five)5.00%: 114.70',
+      'NET Total: 2,408.75',
+    ];
+    const res = parseReceipt(lines, CATEGORIES, REF_NOW);
+    expect(res.amount).toEqual({ value: 2408.75, confidence: 'high' });
+    expect(res.date).toEqual({ value: '2026-05-03', confidence: 'high' });
+    expect(res.merchant?.value).toBe("Sultan's Dine");
+    expect(res.categoryId?.value).toBe('cat-dining');
+    expect(res.breakdown.subtotal).toBe(2294.05);
+    expect(res.breakdown.vat).toBe(114.7);
+  });
+
+  it('20. parses Shyamoli N.R Travels bus ticket with Issue/Journey dates, route, and seats', () => {
+    const lines = [
+      'Firefox',
+      'SHYAMOLI N.R TRAVELS',
+      'A Symbol of aristocracy in transportation world',
+      'Passenger Copy',
+      'Ticket No:261212007',
+      'Coach NO:136 GAZI-CTG',
+      'Journey:22/07/26 Issue:21/07/26 10:57AM',
+      'From:Dhaka To:Chittegong',
+      'Fare(tk):700.00/0.00 Total(tk):1,400.00',
+      'Seats:B-3,B-4..',
+      'Hotline: 02-48112637 / 02-222240009',
+    ];
+    const res = parseReceipt(lines, CATEGORIES, REF_NOW);
+    expect(res.amount).toEqual({ value: 1400, confidence: 'high' });
+    expect(res.date?.value).toBe('2026-07-21');
+    expect(res.merchant?.value).toBe('SHYAMOLI N.R TRAVELS');
+    expect(res.categoryId?.value).toBe('cat-transport');
+    expect(res.ticketInfo?.from).toBe('Dhaka');
+    expect(res.ticketInfo?.to).toBe('Chittegong');
+    expect(res.ticketInfo?.seats).toBe('B-3,B-4');
+    expect(res.note).toContain('Dhaka → Chittegong');
+  });
+
+  it('21. parses Shyamoli N.R Travels two-copy ticket (Passenger + Guide Copy)', () => {
+    const lines = [
+      '10/28/25, 9:17 PM',
+      'SHYAMOLI N.R TRAVELS',
+      'Passenger Copy',
+      'View Dashboard',
+      'Guide Copy',
+      'Ticket No:8054143',
+      'Coach No:5543-ULI-CHIL-PACH-GAI-DHK-NARA',
+      'Journey:30/10/25 Issue:28/10/25 09:17PM',
+      'From:Bogra(Bogura) To:Abdullahpur',
+      'Fare(tk):550.00/0.00 Total(tk):1,650.00',
+      'Seats:C-1,C-2,C-3,',
+    ];
+    const res = parseReceipt(lines, CATEGORIES, REF_NOW);
+    expect(res.amount).toEqual({ value: 1650, confidence: 'high' });
+    expect(res.date?.value).toBe('2025-10-28');
+    expect(res.merchant?.value).toBe('SHYAMOLI N.R TRAVELS');
+    expect(res.categoryId?.value).toBe('cat-transport');
+    expect(res.ticketInfo?.from).toBe('Bogra(Bogura)');
+    expect(res.ticketInfo?.to).toBe('Abdullahpur');
+  });
 });
