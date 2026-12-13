@@ -48,12 +48,13 @@ export default function AccountingPage() {
   const [smsChannel, setSmsChannel] = useState<'SMS' | 'SCREENSHOT'>('SMS');
   const [dryRunReport, setDryRunReport] = useState<any>(null);
 
-  // Manual journal form state
+  // Simple Transfer modal state (no Dr/Cr required)
   const [entryDate, setEntryDate] = useState(new Date().toISOString().slice(0, 10));
   const [description, setDescription] = useState('');
-  const [debitAccountId, setDebitAccountId] = useState('');
-  const [creditAccountId, setCreditAccountId] = useState('');
+  const [fromAccountId, setFromAccountId] = useState('');
+  const [toAccountId, setToAccountId] = useState('');
   const [amount, setAmount] = useState('');
+  const [fee, setFee] = useState('');
 
   const {
     periodMode,
@@ -70,16 +71,21 @@ export default function AccountingPage() {
   const { data: statusData, isLoading: statusLoading } = useAccountingStatus();
   const enabled = Boolean(statusData?.enabled);
 
-  const { data: accounts = [] } = useLedgerAccounts(enabled);
+  const {
+    data: accounts = [],
+    isLoading: accountsLoading,
+    error: accountsError,
+    refetch: refetchAccounts,
+  } = useLedgerAccounts(enabled);
   const { data: journalRes, isLoading: journalLoading } = useJournalEntries(enabled && tab === 'journal');
-  const { data: salaryAlloc, isLoading: saLoading } = useSalaryAllocation(enabled && tab === 'salary');
+  const { data: salaryAlloc, isLoading: saLoading, error: saError } = useSalaryAllocation(enabled && tab === 'salary');
   const { data: trialBal, isLoading: tbLoading } = useTrialBalance(enabled && tab === 'trial');
   const { data: statements, isLoading: stmtLoading } = useFinancialStatements(enabled && tab === 'statements');
   const activeLedgerId = selectedAccountId || accounts[0]?.id || '';
   const { data: ledgerData, isLoading: ledgerLoading } = useGeneralLedger(enabled && tab === 'ledger' ? activeLedgerId : '');
   const { data: reviewQueue = [] } = useReviewQueue(enabled && tab === 'ingest');
 
-  const { postJournal, reverseJournal, ingestSms, classifyReview } = useAccountingMutations();
+  const { reverseJournal, ingestSms, classifyReview, postTransfer } = useAccountingMutations();
 
   if (statusLoading) {
     return (
@@ -107,21 +113,21 @@ export default function AccountingPage() {
 
   const accName = (id: string) => accounts.find((a) => a.id === id)?.name ?? id;
 
-  const handleManualPost = async (e: React.FormEvent) => {
+  const handleTransferSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!debitAccountId || !creditAccountId || !amount || !description) return;
-    await postJournal.mutateAsync({
+    if (!fromAccountId || !toAccountId || !amount || fromAccountId === toAccountId) return;
+    await postTransfer.mutateAsync({
+      fromAccountId,
+      toAccountId,
+      amount,
+      fee: fee || undefined,
       entryDate,
-      description,
-      idempotencyKey: `manual:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`,
-      lines: [
-        { accountId: debitAccountId, debit: amount, memo: description },
-        { accountId: creditAccountId, credit: amount, memo: description },
-      ],
+      description: description || undefined,
     });
     setShowPostModal(false);
     setDescription('');
     setAmount('');
+    setFee('');
   };
 
   const handleIngest = async (e: React.FormEvent) => {
@@ -151,10 +157,10 @@ export default function AccountingPage() {
     <div className="min-h-full pb-12">
       <PageHeader
         title={t('Double-Entry Ledger')}
-        subtitle={t('Journal-derived reports, C1-C5 controls & salary allocation')}
+        subtitle={t('Auto-generated from your daily entries & admin ledger rules')}
         action={
           <button onClick={() => setShowPostModal(true)} className="btn-primary text-sm">
-            <Plus size={14} /> {t('Post Journal Entry')}
+            <Plus size={14} /> {t('Account Transfer')}
           </button>
         }
       />
@@ -199,6 +205,20 @@ export default function AccountingPage() {
           </div>
         </div>
 
+        {/* Accounts error / empty banner */}
+        {accountsError && (
+          <div className="card p-4 border border-red-300 bg-red-50 text-red-700 text-xs flex items-center justify-between gap-3">
+            <span>
+              {(accountsError as any)?.response?.data?.message ??
+                (accountsError as Error).message ??
+                t('Failed to load ledger accounts')}
+            </span>
+            <button type="button" onClick={() => refetchAccounts()} className="btn-ghost text-xs px-3 py-1">
+              <RefreshCw size={12} /> {t('Retry')}
+            </button>
+          </div>
+        )}
+
         {/* Navigation Tabs */}
         <div className="flex gap-1.5 overflow-x-auto pb-1">
           {tabs.map((tb) => (
@@ -221,6 +241,10 @@ export default function AccountingPage() {
           <div className="space-y-4">
             {saLoading ? (
               <div className="flex justify-center py-12"><Spinner className="text-terra" /></div>
+            ) : saError ? (
+              <div className="card p-5 border border-red-300 bg-red-50 text-red-700 text-sm">
+                {(saError as any)?.response?.data?.message ?? (saError as Error).message ?? t('Failed to load salary allocation')}
+              </div>
             ) : salaryAlloc ? (
               <>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
@@ -361,8 +385,14 @@ export default function AccountingPage() {
               <select
                 value={activeLedgerId}
                 onChange={(e) => setSelectedAccountId(e.target.value)}
+                disabled={accountsLoading || accounts.length === 0}
                 className="input max-w-xs text-sm"
               >
+                {accounts.length === 0 && (
+                  <option value="">
+                    {accountsLoading ? t('Loading accounts...') : t('No accounts available')}
+                  </option>
+                )}
                 {accounts.map((a) => (
                   <option key={a.id} value={a.id}>
                     {a.code} — {a.name} ({a.type})
@@ -567,7 +597,11 @@ export default function AccountingPage() {
             <form onSubmit={handleIngest} className="card p-5 space-y-3">
               <h3 className="font-display font-bold text-base">{t('Ingest SMS / Receipt Text')}</h3>
               <div className="flex gap-2">
-                <select value={smsChannel} onChange={(e) => setSmsChannel(e.target.value as any)} className="input text-xs">
+                <select
+                  value={smsChannel}
+                  onChange={(e) => setSmsChannel(e.target.value as any)}
+                  className="input text-xs w-40 shrink-0"
+                >
                   <option value="SMS">SMS</option>
                   <option value="SCREENSHOT">OCR Screenshot</option>
                 </select>
@@ -575,7 +609,7 @@ export default function AccountingPage() {
                   value={smsSender}
                   onChange={(e) => setSmsSender(e.target.value)}
                   placeholder="Sender (BankAsia, BRACBANK, bKash)"
-                  className="input text-xs"
+                  className="input text-xs flex-1"
                 />
               </div>
               <textarea
@@ -668,41 +702,59 @@ export default function AccountingPage() {
         )}
       </div>
 
-      {/* Post Manual Journal Entry Modal */}
-      <Modal open={showPostModal} onClose={() => setShowPostModal(false)} title={t('Post Journal Entry')}>
-        <form onSubmit={handleManualPost} className="space-y-3">
+      {/* Simple Account Transfer Modal (no Dr/Cr required) */}
+      <Modal open={showPostModal} onClose={() => setShowPostModal(false)} title={t('Account Transfer')}>
+        <form onSubmit={handleTransferSubmit} className="space-y-3">
           <div>
             <label className="label">{t('Date')}</label>
             <input type="date" value={entryDate} onChange={(e) => setEntryDate(e.target.value)} className="input" required />
           </div>
           <div>
-            <label className="label">{t('Description')}</label>
-            <input value={description} onChange={(e) => setDescription(e.target.value)} className="input" required />
-          </div>
-          <div>
-            <label className="label">{t('Debit Account (Dr)')}</label>
-            <select value={debitAccountId} onChange={(e) => setDebitAccountId(e.target.value)} className="input" required>
-              <option value="">{t('Select account')}</option>
-              {accounts.map((a) => (
+            <label className="label">{t('From Account')}</label>
+            <select
+              value={fromAccountId}
+              onChange={(e) => setFromAccountId(e.target.value)}
+              disabled={accountsLoading}
+              className="input"
+              required
+            >
+              <option value="">{accountsLoading ? t('Loading accounts...') : t('Select source account')}</option>
+              {accounts.filter((a) => a.type === 'ASSET').map((a) => (
                 <option key={a.id} value={a.id}>{a.code} — {a.name}</option>
               ))}
             </select>
           </div>
           <div>
-            <label className="label">{t('Credit Account (Cr)')}</label>
-            <select value={creditAccountId} onChange={(e) => setCreditAccountId(e.target.value)} className="input" required>
-              <option value="">{t('Select account')}</option>
-              {accounts.map((a) => (
+            <label className="label">{t('To Account')}</label>
+            <select
+              value={toAccountId}
+              onChange={(e) => setToAccountId(e.target.value)}
+              disabled={accountsLoading}
+              className="input"
+              required
+            >
+              <option value="">{accountsLoading ? t('Loading accounts...') : t('Select destination account')}</option>
+              {accounts.filter((a) => a.type === 'ASSET').map((a) => (
                 <option key={a.id} value={a.id}>{a.code} — {a.name}</option>
               ))}
             </select>
           </div>
-          <div>
-            <label className="label">{t('Amount (BDT)')}</label>
-            <input type="number" step="0.01" min="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} className="input" required />
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="label">{t('Amount (BDT)')}</label>
+              <input type="number" step="0.01" min="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} className="input" required />
+            </div>
+            <div>
+              <label className="label">{t('Fee (Optional)')}</label>
+              <input type="number" step="0.01" min="0" value={fee} onChange={(e) => setFee(e.target.value)} placeholder="0.00" className="input" />
+            </div>
           </div>
-          <button type="submit" disabled={postJournal.isPending} className="btn-primary w-full">
-            {postJournal.isPending ? <Spinner /> : t('Post Balanced Entry')}
+          <div>
+            <label className="label">{t('Note (Optional)')}</label>
+            <input value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t('e.g. ATM withdrawal or bKash top-up')} className="input" />
+          </div>
+          <button type="submit" disabled={postTransfer.isPending || fromAccountId === toAccountId} className="btn-primary w-full">
+            {postTransfer.isPending ? <Spinner /> : t('Record Transfer')}
           </button>
         </form>
       </Modal>

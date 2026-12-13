@@ -8,6 +8,7 @@ import {
   Settings,
   MessageSquare,
   ChevronRight,
+  BookOpen,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cx } from "@/utils";
@@ -23,6 +24,7 @@ const ADMIN_NAV = [
   { to: "/admin/notifications", icon: Bell, label: "Notifications" },
   { to: "/admin/payments", icon: CreditCard, label: "Payments" },
   { to: "/admin/config", icon: Settings, label: "Site Config" },
+  { to: "/admin/accounting", icon: BookOpen, label: "Ledger Config" },
 ];
 
 const MOBILE_ADMIN_NAV = ADMIN_NAV.slice(0, 5);

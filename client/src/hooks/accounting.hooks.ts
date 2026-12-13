@@ -121,5 +121,14 @@ export const useAccountingMutations = () => {
     onError: (err: any) => toast.error(err?.response?.data?.message ?? 'Failed to create account'),
   });
 
-  return { postJournal, reverseJournal, ingestSms, classifyReview, createAccount };
+  const postTransfer = useMutation({
+    mutationFn: accountingApi.postTransfer,
+    onSuccess: () => {
+      toast.success('Transfer recorded');
+      invalidateAll();
+    },
+    onError: (err: any) => toast.error(err?.response?.data?.message ?? 'Transfer failed'),
+  });
+
+  return { postJournal, reverseJournal, ingestSms, classifyReview, createAccount, postTransfer };
 };

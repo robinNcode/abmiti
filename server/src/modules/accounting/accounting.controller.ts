@@ -13,6 +13,7 @@ import { PeriodControlService } from './services/period-control.service';
 import { IngestionService } from './services/ingestion.service';
 import { AccountingReportService } from './services/report.service';
 import { LegacyMigrationService } from './services/migration.service';
+import { createAutoPostingService } from './services/auto-posting.service';
 
 function buildServices() {
   const postingService = new PostingService(
@@ -85,18 +86,15 @@ function sendCsvOrJson(
 
 export const accountingController = {
   status(_req: Request, res: Response) {
+    res.setHeader('Cache-Control', 'no-store');
     sendSuccess(res, { enabled: env.ACCOUNTING_V2 });
   },
 
   async listAccounts(req: Request, res: Response) {
     const userId = req.user!.userId;
-    const { postingService } = buildServices();
-    await postingService.ensureAccountsSeeded(userId);
-    const accounts = await container.ledgerAccountRepo.findByUser(
-      userId,
-      req.query.includeInactive === 'true',
-    );
-    sendSuccess(res, accounts);
+    const { accounts } = await createAutoPostingService().ensureUserConfigured(userId);
+    const activeOnly = req.query.includeInactive !== 'true';
+    sendSuccess(res, activeOnly ? accounts.filter((a) => a.isActive) : accounts);
   },
 
   async createAccount(req: Request, res: Response) {
@@ -436,6 +434,20 @@ export const accountingController = {
     const { reportService } = buildServices();
     const data = await reportService.netWorthSummary(req.user!.userId, asOfDate);
     sendSuccess(res, data);
+  },
+
+  async postTransfer(req: Request, res: Response) {
+    const userId = req.user!.userId;
+    const result = await createAutoPostingService().postTransfer(userId, {
+      fromAccountId: req.body.fromAccountId,
+      toAccountId: req.body.toAccountId,
+      amountPaisa: Money.fromStorage(req.body.amount).paisa,
+      feePaisa: req.body.fee ? Money.fromStorage(req.body.fee).paisa : 0,
+      entryDate: req.body.entryDate ?? new Date().toISOString().slice(0, 10),
+      description: req.body.description,
+      idempotencyKey: req.body.idempotencyKey ?? `transfer:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`,
+    });
+    sendCreated(res, result);
   },
 
   async migrateDryRun(req: Request, res: Response) {

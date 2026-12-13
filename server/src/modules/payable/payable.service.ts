@@ -2,6 +2,7 @@ import { container } from '../../container';
 import { AppError, NotFoundError, BadRequestError } from '../../shared/utils/errors';
 import { IPayable, IPayableInput, IPayablePaymentInput, INetPosition } from '../../shared/types';
 import { env } from '../../config/env';
+import { createAutoPostingService } from '../accounting/services/auto-posting.service';
 import { Types } from 'mongoose';
 import { transformUserData } from '../../shared/utils/userDataEncryption';
 
@@ -122,6 +123,22 @@ export const payableService = {
       await container.accountRepo.updateBalance(userId, dto.accountId, -dto.amount);
     }
 
+    if (env.ACCOUNTING_V2) {
+      await createAutoPostingService().postForEntry(
+        userId,
+        {
+          id: String((entry as any)._id),
+          type: 'payable',
+          amount: dto.amount,
+          note: dto.note ?? `Payable payment to ${payable.counterparty}`,
+          source: dto.source ?? 'cash',
+          accountId: dto.accountId,
+          date: entryDate,
+        },
+        'Payable Settlement',
+      );
+    }
+
     return { payable: updatedPayable, entry };
   },
 
@@ -141,6 +158,9 @@ export const payableService = {
 
     // Delete entry + reverse payment atomically
     await container.entryRepo.remove(entryId, userId);
+    if (env.ACCOUNTING_V2) {
+      await createAutoPostingService().reverseForEntry(userId, entryId, 'Payable payment deleted');
+    }
     const updated = await container.payableRepo.reversePayment(userId, payableId, entry.amount);
     return updated!;
   },

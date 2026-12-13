@@ -5,6 +5,7 @@ import path from 'path';
 import multer from 'multer';
 import sharp from 'sharp';
 import { adminService } from './admin.service';
+import { accountingConfigService } from '../accounting/services/accounting-config.service';
 import { env } from '../../config/env';
 import { BadRequestError, ForbiddenError, UnauthorizedError } from '../../shared/utils/errors';
 import { sendCreated, sendSuccess } from '../../shared/utils/response';
@@ -177,5 +178,11 @@ export const adminController = {
       if (record && body.val_id && (body.status === 'VALID' || body.status === 'VALIDATED') && record.plan !== 'coffee' && await verifiedTransaction(String(body.val_id), Number(record.amount), transactionId)) await adminService.activateSubscription(record.userId ?? record.user_id, transactionId, record.plan);
       res.status(200).send('OK');
     } catch (e) { next(e); }
+  },
+  async getAccountingConfig(_req: Request, res: Response, next: NextFunction) {
+    try { sendSuccess(res, await accountingConfigService.getConfig()); } catch (e) { next(e); }
+  },
+  async saveAccountingConfig(req: Request, res: Response, next: NextFunction) {
+    try { sendSuccess(res, await accountingConfigService.saveConfig(req.body)); } catch (e) { next(e); }
   },
 };
