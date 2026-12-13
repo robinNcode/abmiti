@@ -1,10 +1,14 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useMonthlySummary, useEntries, useBudget, useBudgetSummary, useNetPosition, useQuickExpenses } from '@/hooks';
+import { useQuery } from '@tanstack/react-query';
+import { useMonthlySummary, useEntries, useBudget, useBudgetSummary, useNetPosition, useQuickExpenses, useAccounts } from '@/hooks';
+import { useLedgerAccounts } from '@/hooks/accounting.hooks';
+import { accountingApi } from '@/api/accounting.api';
 import { useMonthStore } from '@/store/monthStore';
 import { SummaryCard, PageHeader, Modal, EmptyState, Spinner } from '@/components/ui';
 import SmsEntryForm from '@/components/entry/SmsEntryForm';
 import ExpenseForm from '@/components/entry/ExpenseForm';
+import TransferForm from '@/components/entry/TransferForm';
 import QuickExpenseEditor from '@/components/entry/QuickExpenseEditor';
 import EntryRow from '@/components/entry/EntryRow';
 import { QuickExpenseItem } from '@/types';
@@ -12,7 +16,7 @@ import CategoryBreakdown from '@/components/charts/CategoryBreakdown';
 import { formatBDT, formatBDTSigned, monthLabel } from '@/utils';
 import { useTranslation } from 'react-i18next';
 
-type Tab = 'income' | 'expense';
+type Tab = 'income' | 'expense' | 'transfer';
 
 export default function DashboardPage() {
   const { t } = useTranslation();
@@ -27,6 +31,35 @@ export default function DashboardPage() {
   const { data: budgetSummary } = useBudgetSummary(budget?._id);
   const { data: netPos } = useNetPosition();
   const { data: quickExpenseItems = [] } = useQuickExpenses();
+  const { data: configuredAccounts = [] } = useAccounts();
+  const { data: ledgerAccounts = [] } = useLedgerAccounts(true);
+  const today = new Date().toISOString().slice(0, 10);
+  const { data: balanceSheet } = useQuery({
+    queryKey: ['balance-sheet-today', today],
+    queryFn: () => accountingApi.getBalanceSheet(today),
+  });
+
+  const accountBalances = useMemo(() => {
+    const balById = new Map<string, number>();
+    for (const row of balanceSheet?.assets ?? []) {
+      balById.set(row.accountId, row.balancePaisa / 100);
+    }
+    const ledgerRows = ledgerAccounts
+      .filter((a) => a.type === 'ASSET' && a.isActive && a.code !== '1400' && a.code !== '1900')
+      .map((a) => ({
+        id: a.id,
+        code: a.code,
+        name: a.name,
+        balance: balById.get(a.id) ?? 0,
+      }));
+    if (ledgerRows.length > 0) return ledgerRows;
+    return configuredAccounts.map((a) => ({
+      id: a._id,
+      code: a.type === 'bank' ? 'BANK' : 'WALLET',
+      name: a.name,
+      balance: a.balance,
+    }));
+  }, [balanceSheet, ledgerAccounts, configuredAccounts]);
   const recent = recentRes?.data ?? [];
   const healthLines = [...(budgetSummary?.lines ?? [])]
     .sort((a, b) => b.usedPercent - a.usedPercent)
@@ -123,6 +156,50 @@ export default function DashboardPage() {
             </>
           )}
         </div>
+
+        {/* Multi-Account Balances */}
+        {accountBalances.length > 0 && (
+          <div className="card p-4 md:p-5 border border-paper-mist2">
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <div>
+                <p className="font-display font-bold text-sm text-ink">{t('Account Balances')}</p>
+                <p className="text-xs text-ink/45">{t('Live balances across your bank, wallet, cash, and DPS accounts')}</p>
+              </div>
+              <div className="flex items-center gap-3 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setModal('transfer')}
+                  className="text-xs text-sage font-semibold hover:underline"
+                >
+                  ⇄ {t('Transfer')}
+                </button>
+                <Link to="/accounts" className="text-xs text-terra font-semibold hover:underline">
+                  {t('Manage Accounts →')}
+                </Link>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+              {accountBalances.map((acc) => (
+                <div
+                  key={acc.id}
+                  className="rounded-xl border border-paper-mist2 bg-paper-mist/40 px-3.5 py-2.5"
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-[10px] font-mono text-ink/40">{acc.code}</span>
+                  </div>
+                  <p className="text-xs font-medium text-ink/70 truncate mt-0.5">{acc.name}</p>
+                  <p
+                    className={`font-display text-base font-bold mt-1 ${
+                      acc.balance < 0 ? 'text-terra' : 'text-ink'
+                    }`}
+                  >
+                    {formatBDTSigned(acc.balance)}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Quick Expense Entry Widget */}
         {(pendingQuickItems.length > 0 || loggedQuickCount > 0) && (
@@ -302,6 +379,9 @@ export default function DashboardPage() {
         />
       </Modal>
 
+      <Modal open={modal === 'transfer'} onClose={() => setModal(null)} title={t('Account Transfer')}>
+        <TransferForm onSuccess={() => setModal(null)} onCancel={() => setModal(null)} />
+      </Modal>
       <QuickExpenseEditor open={showQuickEditor} onClose={() => setShowQuickEditor(false)} />
     </div>
   );

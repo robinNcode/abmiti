@@ -73,6 +73,8 @@ export const useAccountingMutations = () => {
     void qc.invalidateQueries({ queryKey: ['financial-statements'] });
     void qc.invalidateQueries({ queryKey: ['general-ledger'] });
     void qc.invalidateQueries({ queryKey: ['accounting-review-queue'] });
+    void qc.invalidateQueries({ queryKey: ['accounts'] });
+    void qc.invalidateQueries({ queryKey: ['net-worth'] });
   };
 
   const postJournal = useMutation({

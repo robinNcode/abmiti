@@ -7,6 +7,7 @@ import { PageHeader, Modal, EmptyState, Spinner } from '@/components/ui';
 import SmsEntryForm from '@/components/entry/SmsEntryForm';
 import ExpenseForm from '@/components/entry/ExpenseForm';
 import EntryRow from '@/components/entry/EntryRow';
+import TransferForm from '@/components/entry/TransferForm';
 import { cx } from '@/utils';
 import { formatNumber } from '@/utils';
 
@@ -16,7 +17,7 @@ export default function EntriesPage() {
   const { month, year } = useMonthStore();
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
   const [page, setPage] = useState(1);
-  const [modal, setModal] = useState<'income' | 'expense' | 'investment' | 'savings' | 'payable' | 'receivable' | 'add_menu' | null>(null);
+  const [modal, setModal] = useState<'income' | 'expense' | 'investment' | 'savings' | 'payable' | 'receivable' | 'transfer' | 'add_menu' | null>(null);
   const { t } = useTranslation();
 
   const { data, isLoading } = useEntries({
@@ -47,10 +48,11 @@ export default function EntriesPage() {
         subtitle={`${formatNumber(total)} ${t('monthlyEntries')}`}
         action={
           <>
-            {/* Desktop: 6 buttons */}
-            <div className="hidden xl:flex gap-2">
+            {/* Desktop: 7 buttons */}
+            <div className="hidden xl:flex flex-wrap gap-2">
               <button onClick={() => setModal('income')}     className="btn-sage text-sm min-h-[44px]">↑ {t('addIncome')}</button>
               <button onClick={() => setModal('expense')}    className="btn-primary text-sm min-h-[44px]">↓ {t('addExpense')}</button>
+              <button onClick={() => setModal('transfer')}   className="btn-ghost border border-paper-mist2 text-sm min-h-[44px]">⇄ {t('Transfer')}</button>
               <button onClick={() => setModal('investment')} className="btn-sage text-sm min-h-[44px]">💼 {t('addInvestments')}</button>
               <button onClick={() => setModal('savings')}    className="btn-sage text-sm min-h-[44px]">💰 {t('addSavings')}</button>
               <button onClick={() => setModal('payable')}    className="btn-primary text-sm min-h-[44px]">📤 {t('addPayable')}</button>
@@ -123,6 +125,7 @@ export default function EntriesPage() {
         <div className="flex flex-col gap-3 pb-2">
           <button onClick={() => setModal('income')} className="btn-sage w-full min-h-[44px] text-left px-4">↑ {t('addIncome')}</button>
           <button onClick={() => setModal('expense')} className="btn-primary w-full min-h-[44px] text-left px-4">↓ {t('addExpense')}</button>
+          <button onClick={() => setModal('transfer')} className="btn-ghost border border-paper-mist2 w-full min-h-[44px] text-left px-4">⇄ {t('Account Transfer')}</button>
           <button onClick={() => setModal('investment')} className="btn-sage w-full min-h-[44px] text-left px-4">💼 {t('addInvestments')}</button>
           <button onClick={() => setModal('savings')} className="btn-sage w-full min-h-[44px] text-left px-4">💰 {t('addSavings')}</button>
           <button onClick={() => setModal('payable')} className="btn-primary w-full min-h-[44px] text-left px-4">📤 {t('addPayable')}</button>
@@ -146,6 +149,9 @@ export default function EntriesPage() {
       </Modal>
       <Modal open={modal === 'receivable'} onClose={() => setModal(null)} title={`${t('addReceivableTitle')} — প্রাপ্তযোগ্য`}>
         <ExpenseForm type="receivable" onSuccess={() => setModal(null)} />
+      </Modal>
+      <Modal open={modal === 'transfer'} onClose={() => setModal(null)} title={t('Account Transfer')}>
+        <TransferForm onSuccess={() => setModal(null)} onCancel={() => setModal(null)} />
       </Modal>
     </div>
   );

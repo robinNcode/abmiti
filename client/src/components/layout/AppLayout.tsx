@@ -12,7 +12,8 @@ import {
   CreditCard,
   ArrowDownLeft,
   PieChart,
-  BookOpen
+  BookOpen,
+  Landmark
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useAuthStore } from "@/store/authStore";
@@ -33,6 +34,7 @@ type NavItem = {
 const OVERVIEW: NavItem[] = [
   { to: "/dashboard", icon: LayoutDashboard, label: "Dashboard", end: true },
   { to: "/entries", icon: List, label: "Entries" },
+  { to: "/accounts", icon: Landmark, label: "Accounts" },
 ];
 
 const PLANNING: NavItem[] = [
