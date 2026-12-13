@@ -836,6 +836,12 @@ const extraEn = {
   'Auto': 'Auto',
   'English': 'English',
   'Bengali': 'Bengali',
+  'Hide scan details': 'Hide scan details',
+  'View {{count}} items': 'View {{count}} items',
+  'View raw text': 'View raw text',
+  'Subtotal': 'Subtotal',
+  'Discount': 'Discount',
+  'VAT': 'VAT',
 };
 
 const extraBn: Record<string, string> = {
@@ -1667,6 +1673,12 @@ const extraBn: Record<string, string> = {
   'Auto': 'স্বয়ংক্রিয়',
   'English': 'ইংরেজি',
   'Bengali': 'বাংলা',
+  'Hide scan details': 'বিস্তারিত লুকান',
+  'View {{count}} items': '{{count}}টি আইটেম দেখুন',
+  'View raw text': 'মূল লেখা দেখুন',
+  'Subtotal': 'উপমোট',
+  'Discount': 'ছাড়',
+  'VAT': 'ভ্যাট',
 };
 
 const resources = {
