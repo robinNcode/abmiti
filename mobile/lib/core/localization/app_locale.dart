@@ -439,6 +439,10 @@ class AppLocale extends ChangeNotifier {
     'sms_entry_yesterday': 'Yesterday',
     'sms_entry_ignore_all': 'Ignore all',
     'sms_entry_ignored_all': 'All SMS suggestions ignored',
+    'sms_entry_all_dates': 'All dates (last 30 days)',
+    'sms_entry_empty_range_title': 'No SMS in this date range',
+    'sms_entry_empty_range_hint':
+        'Try selecting a wider date range or clear the filter.',
 
     // Bill Scanner
     'bill_scanner_title': 'Bill Scanner',
@@ -859,6 +863,10 @@ class AppLocale extends ChangeNotifier {
     'sms_entry_yesterday': 'গতকাল',
     'sms_entry_ignore_all': 'সব উপেক্ষা করুন',
     'sms_entry_ignored_all': 'সব SMS পরামর্শ উপেক্ষা করা হয়েছে',
+    'sms_entry_all_dates': 'সব তারিখ (গত ৩০ দিন)',
+    'sms_entry_empty_range_title': 'এই তারিখের মধ্যে কোনো SMS নেই',
+    'sms_entry_empty_range_hint':
+        'আরও বড় তারিখ সীমা নির্বাচন করুন অথবা ফিল্টার মুছুন।',
 
     // Bill Scanner
     'bill_scanner_title': 'বিল স্ক্যানার',

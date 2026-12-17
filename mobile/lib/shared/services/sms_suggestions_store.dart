@@ -53,17 +53,6 @@ class SmsSuggestionsStore extends ChangeNotifier {
     super.dispose();
   }
 
-  // TEMP TEST DATA — remove once SMS parsing has been verified.
-  Future<void> seedTestData() async {
-    if (!isSupported) return;
-    try {
-      await _service.seedTestMessages();
-      await refresh();
-    } catch (_) {
-      // Ignore — only used to populate the lists for manual testing.
-    }
-  }
-
   /// Reloads the retained suggestions from the native store.
   Future<void> refresh() async {
     if (!isSupported) return;
@@ -85,9 +74,15 @@ class SmsSuggestionsStore extends ChangeNotifier {
   }
 
   /// Ignores every retained suggestion (used by the SMS Entry screen).
-  Future<void> ignoreAll() async {
-    final ids = _idsOf(_suggestions);
-    _setSuggestions(const []);
+  Future<void> ignoreAll({DateTime? startDate, DateTime? endDate}) async {
+    final target = _filterByRange(_suggestions, startDate, endDate);
+    final ids = _idsOf(target);
+    if (ids.isEmpty) return;
+    _setSuggestions(
+      _suggestions
+          .where((item) => !ids.contains(item['id']?.toString()))
+          .toList(),
+    );
     await _service.removeCandidates(ids);
   }
 
@@ -105,16 +100,40 @@ class SmsSuggestionsStore extends ChangeNotifier {
   /// Removes a suggestion once the user has logged it as a ledger entry.
   Future<void> markEntered(String id) => ignore(id);
 
-  /// Groups the retained suggestions by local calendar day, preserving the
-  /// newest-first order of both the days and the items within each day.
-  Map<DateTime, List<Map<String, dynamic>>> groupedByDay() {
+  /// Groups the retained suggestions by local calendar day, optionally
+  /// filtered to `[startDate, endDate]` (inclusive), preserving newest-first
+  /// order.
+  Map<DateTime, List<Map<String, dynamic>>> groupedByDay({
+    DateTime? startDate,
+    DateTime? endDate,
+  }) {
     final groups = <DateTime, List<Map<String, dynamic>>>{};
-    for (final item in _suggestions) {
+    for (final item in _filterByRange(_suggestions, startDate, endDate)) {
       final at = _receivedAt(item);
       final day = DateTime(at.year, at.month, at.day);
       groups.putIfAbsent(day, () => <Map<String, dynamic>>[]).add(item);
     }
     return groups;
+  }
+
+  List<Map<String, dynamic>> _filterByRange(
+    List<Map<String, dynamic>> items,
+    DateTime? startDate,
+    DateTime? endDate,
+  ) {
+    if (startDate == null && endDate == null) return items;
+    final start = startDate != null
+        ? DateTime(startDate.year, startDate.month, startDate.day)
+        : null;
+    final end = endDate != null
+        ? DateTime(endDate.year, endDate.month, endDate.day, 23, 59, 59, 999)
+        : null;
+    return items.where((item) {
+      final at = _receivedAt(item);
+      if (start != null && at.isBefore(start)) return false;
+      if (end != null && at.isAfter(end)) return false;
+      return true;
+    }).toList();
   }
 
   List<String> _idsOf(List<Map<String, dynamic>> items) => items

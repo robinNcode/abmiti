@@ -131,4 +131,43 @@ class BankSmsParserTest {
             ),
         )
     }
+
+    @Test
+    fun ignoresOtpAndFailedTransactions() {
+        assertNull(
+            BankSmsParser.parse(
+                "BKASH",
+                "Your OTP for payment of Tk 1,500.00 is 482910. Do not share.",
+                1_798_000_000_000,
+            ),
+        )
+        assertNull(
+            BankSmsParser.parse(
+                "BRACBANK",
+                "Your transaction of BDT 2,000.00 has failed due to insufficient balance.",
+                1_798_000_000_000,
+            ),
+        )
+    }
+
+    @Test
+    fun parsesBengaliDigitsAndShortcodeBodyProvider() {
+        val bnCandidate = BankSmsParser.parse(
+            "NAGAD",
+            "আপনার অ্যাকাউন্টে ৫০০.০০ টাকা ক্যাশ ইন হয়েছে। ব্যালেন্স ১৫০০ টাকা।",
+            1_798_000_000_000,
+        )
+        assertEquals("Nagad", bnCandidate?.provider)
+        assertEquals("income", bnCandidate?.type)
+        assertEquals(500.0, bnCandidate?.amount ?: 0.0, 0.0)
+
+        val shortcodeCandidate = BankSmsParser.parse(
+            "16216",
+            "DBBL: BDT 1,250.00 debited from your A/C for POS purchase. Bal BDT 8,500.00.",
+            1_798_000_000_000,
+        )
+        assertEquals("Dutch-Bangla Bank", shortcodeCandidate?.provider)
+        assertEquals("expense", shortcodeCandidate?.type)
+        assertEquals(1250.0, shortcodeCandidate?.amount ?: 0.0, 0.0)
+    }
 }
