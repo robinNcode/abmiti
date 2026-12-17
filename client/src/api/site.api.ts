@@ -15,6 +15,8 @@ export const siteApi = {
   clearNotification: (id: string) => apiClient.delete(`/notifications/${id}/clear`).then((r) => r.data.data),
   clearAllNotifications: () => apiClient.delete('/notifications/clear-all').then((r) => r.data.data),
   subscriptions: () => apiClient.get<{ data: any[] }>('/subscriptions').then((r) => r.data.data),
+  cancelSubscription: (subscriptionId?: string) => apiClient.post<{ data: any }>('/subscriptions/cancel', { subscriptionId }).then((r) => r.data.data),
+  payments: () => apiClient.get<{ data: any[] }>('/payments').then((r) => r.data.data),
   startPayment: (plan: string) => apiClient.post<{ data: { redirectUrl: string } }>('/payments/start', { plan }).then((r) => r.data.data),
 
   // ── Admin-only ──────────────────────────────────────────────

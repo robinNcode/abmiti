@@ -187,6 +187,7 @@ export default function AdminPaymentsPage() {
                   const started = s.startsAt ?? s.starts_at;
                   const expires = s.expiresAt ?? s.expires_at;
                   const isActive = s.status === 'active' && new Date(expires) >= new Date();
+                  const autoRenewOff = (s.autoRenew ?? s.auto_renew ?? true) === false || (s.autoRenew ?? s.auto_renew ?? 1) === 0;
                   return (
                     <tr key={s._id ?? s.id ?? i}>
                       <td className="text-white/20 text-xs">{formatNumber(i + 1)}</td>
@@ -204,8 +205,8 @@ export default function AdminPaymentsPage() {
                         </div>
                       </td>
                       <td>
-                        <span className={cx('admin-badge', isActive ? 'admin-badge-info' : 'admin-badge-default')}>
-                          {isActive ? t('Active') : t('Expired')}
+                        <span className={cx('admin-badge', isActive ? (autoRenewOff ? 'admin-badge-warning' : 'admin-badge-info') : 'admin-badge-default')}>
+                          {isActive ? (autoRenewOff ? t('Auto-renew Off') : t('Active')) : t('Expired')}
                         </span>
                       </td>
                       <td>

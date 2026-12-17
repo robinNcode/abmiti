@@ -21,7 +21,8 @@ import {
   useAccounts,
   useCategories,
 } from '@/hooks';
-import { PageHeader, Modal, EmptyState, Spinner } from '@/components/ui';
+import { PageHeader, Modal, EmptyState, ProFeatureGate, Spinner } from '@/components/ui';
+import { useEntitlement } from '@/features/billScan/useEntitlement';
 import { IReceivable, ReceivableKind, PaymentSource } from '@/types';
 import { formatBDT } from '@/utils';
 
@@ -32,7 +33,8 @@ export default function ReceivablesPage() {
   const [collectingReceivable, setCollectingReceivable] = useState<IReceivable | null>(null);
   const [drawerReceivableId, setDrawerReceivableId] = useState<string | null>(null);
 
-  const { data: receivables = [], isLoading } = useReceivables(filter === 'all' ? undefined : filter);
+  const { isEntitled: hasDoubleAccounting } = useEntitlement('double_accounting');
+  const { data: receivables = [], isLoading } = useReceivables(filter === 'all' ? undefined : filter, hasDoubleAccounting);
 
   // Stats calculation
   const openReceivables = receivables.filter((r) => r.status === 'open');
@@ -57,15 +59,27 @@ export default function ReceivablesPage() {
         title={t('Receivables')}
         subtitle={t('Track and collect money owed to you, lent cash, and unpaid income')}
         action={
-          <button
-            onClick={() => setCreateModalOpen(true)}
-            className="btn-sage flex items-center gap-2 text-sm"
-          >
-            <Plus size={16} />
-            {t('Add Receivable')}
-          </button>
+          hasDoubleAccounting ? (
+            <button
+              onClick={() => setCreateModalOpen(true)}
+              className="btn-sage flex items-center gap-2 text-sm"
+            >
+              <Plus size={16} />
+              {t('Add Receivable')}
+            </button>
+          ) : undefined
         }
       />
+
+      {!hasDoubleAccounting ? (
+        <div className="px-4 md:px-8 pb-10">
+          <ProFeatureGate
+            featureName="Double Accounting — Receivables"
+            description="Track lent cash, unpaid income, and collect repayments directly into your bank or wallet accounts. Subscribe to Pro to unlock Double Accounting."
+          />
+        </div>
+      ) : (
+      <>
 
       <div className="px-4 md:px-8 space-y-6 pb-12">
         {/* Quick Summary Cards */}
@@ -281,6 +295,8 @@ export default function ReceivablesPage() {
           receivableId={drawerReceivableId}
           onClose={() => setDrawerReceivableId(null)}
         />
+      )}
+      </>
       )}
     </div>
   );

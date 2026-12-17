@@ -37,6 +37,8 @@ router.delete('/notifications/clear-all', authenticate, adminController.clearAll
 router.delete('/notifications/:id/clear', authenticate, adminController.clearNotification);
 router.delete('/notifications/:id', authenticate, adminController.deleteOrClearNotification);
 router.get('/subscriptions', authenticate, adminController.subscriptions);
+router.post('/subscriptions/cancel', authenticate, adminController.cancelSubscription);
+router.get('/payments', authenticate, adminController.userPayments);
 router.post('/payments/start', authenticate, adminController.startPayment);
 
 // ── Payment callbacks (no auth — called by SSLCommerz) ────────

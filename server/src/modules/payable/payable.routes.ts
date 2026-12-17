@@ -1,11 +1,12 @@
 import { Router } from 'express';
 import { payableController } from './payable.controller';
 import { validateCreatePayable, validatePayment, validatePatchPayable } from './payable.validators';
-import { authenticate, requireUser, validate } from '../../shared/middleware';
+import { authenticate, requireSubscription, requireUser, validate } from '../../shared/middleware';
 
 const router = Router();
 router.use(authenticate);
 router.use(requireUser);
+router.use(requireSubscription);
 
 // Net position (under /summary prefix in routes.ts)
 // Exposed here for convenience; registered under /payables in routes.ts

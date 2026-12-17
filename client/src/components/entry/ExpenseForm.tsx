@@ -283,6 +283,19 @@ export default function ExpenseForm({
   return (
     <form onSubmit={onSubmit} className="space-y-3">
       {/* Native Shell Bill Scan Button (hidden in plain browser) */}
+      {!nativeAvailable && type === 'expense' && (
+        <button
+          type="button"
+          onClick={() => {
+            onSuccess?.();
+            navigate('/bill-scanner');
+          }}
+          className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl border border-terra/35 bg-terra/5 text-terra hover:bg-terra/10 text-xs font-semibold transition-all"
+        >
+          <ScanLine size={15} />
+          <span>{t('Open Bill Scanner')}</span>
+        </button>
+      )}
       {nativeAvailable && type === 'expense' && (
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">

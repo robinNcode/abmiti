@@ -11,6 +11,9 @@ import bcrypt from 'bcryptjs';
 
 export interface UserEntitlements {
   billScan: boolean;
+  mcp: boolean;
+  doubleAccounting: boolean;
+  autoRenew: boolean;
   plan: string | null;
   status: 'active' | 'expired' | 'none';
   expiresAt: string | null;
@@ -79,7 +82,15 @@ export const authService = {
   async getEntitlements(userId: string): Promise<UserEntitlements> {
     const rows = (await adminService.subscriptions(userId)) as Array<Record<string, unknown>>;
     if (!Array.isArray(rows) || rows.length === 0) {
-      return { billScan: false, plan: null, status: 'none', expiresAt: null };
+      return {
+        billScan: false,
+        mcp: false,
+        doubleAccounting: false,
+        autoRenew: false,
+        plan: null,
+        status: 'none',
+        expiresAt: null,
+      };
     }
 
     const now = Date.now();
@@ -87,9 +98,11 @@ export const authService = {
       .map((row) => {
         const rawExp = row.expiresAt ?? row.expires_at;
         const expDate = rawExp ? new Date(String(rawExp)) : null;
+        const rawAutoRenew = row.autoRenew ?? row.auto_renew;
         return {
           plan: typeof row.plan === 'string' ? row.plan : null,
           status: typeof row.status === 'string' ? row.status : '',
+          autoRenew: rawAutoRenew === undefined || rawAutoRenew === null ? true : Boolean(rawAutoRenew),
           expMs: expDate && !Number.isNaN(expDate.getTime()) ? expDate.getTime() : 0,
         };
       })
@@ -99,6 +112,9 @@ export const authService = {
     if (active) {
       return {
         billScan: true,
+        mcp: true,
+        doubleAccounting: true,
+        autoRenew: active.autoRenew,
         plan: active.plan,
         status: 'active',
         expiresAt: new Date(active.expMs).toISOString(),
@@ -108,6 +124,9 @@ export const authService = {
     const latest = parsed[0];
     return {
       billScan: false,
+      mcp: false,
+      doubleAccounting: false,
+      autoRenew: false,
       plan: latest.plan,
       status: 'expired',
       expiresAt: latest.expMs > 0 ? new Date(latest.expMs).toISOString() : null,

@@ -12,10 +12,11 @@ export const receivableQK = {
   detail: (id: string) => ['receivables', 'detail', id] as const,
 };
 
-export const useReceivables = (status?: string) =>
+export const useReceivables = (status?: string, enabled = true) =>
   useQuery({
     queryKey: receivableQK.list(status),
     queryFn: () => receivablesApi.list(status),
+    enabled,
   });
 
 export const useReceivable = (id: string) =>

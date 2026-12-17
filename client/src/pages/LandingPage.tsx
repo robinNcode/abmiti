@@ -8,6 +8,7 @@ import {
 import { getImageUrl, localizedApiError, formatNumber, formatBDT } from '@/utils';
 import { useAuthStore } from '@/store/authStore';
 import { AdSense } from '@/components/ui';
+import PricingSection from '@/components/landing/PricingSection';
 import { siteApi } from '@/api/site.api';
 import { useEffect, useState, useRef, useCallback, useMemo, FormEvent, ReactNode } from 'react';
 import toast from 'react-hot-toast';
@@ -108,7 +109,7 @@ function getDemoSteps(t: (key: string) => string): DemoStep[] {
             <div className="w-10 h-10 rounded-xl bg-sage/15 flex items-center justify-center"><span className="text-lg">💰</span></div>
             <div>
               <div className="text-sm font-bold text-ink">{t('landing.demo.ui.addIncome')}</div>
-              <div className="text-xs text-ink/40">October 2026</div>
+              <div className="text-xs text-ink/40">{t('October 2026')}</div>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-2">
@@ -198,7 +199,7 @@ function getDemoSteps(t: (key: string) => string): DemoStep[] {
             <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center"><span className="text-lg">📊</span></div>
             <div>
               <div className="text-sm font-bold text-ink">{t('landing.demo.ui.monthlyAnalytics')}</div>
-              <div className="text-xs text-ink/40">October 2026</div>
+              <div className="text-xs text-ink/40">{t('October 2026')}</div>
             </div>
           </div>
           <div className="grid grid-cols-3 gap-2">
@@ -349,6 +350,10 @@ export default function LandingPage() {
             <a href="#demo" className="inline-flex items-center gap-1.5 text-sm text-ink/70 hover:text-terra font-medium transition-colors">
               <Play size={14} className="text-terra/70" />
               {t('landing.hero.cta.demo')}
+            </a>
+            <a href="#pricing" className="inline-flex items-center gap-1.5 text-sm text-ink/70 hover:text-terra font-medium transition-colors">
+              <CreditCard size={15} className="text-terra/70" />
+              {t('Pricing')}
             </a>
             {/* <a href="#faq" className="inline-flex items-center gap-1.5 text-sm text-ink/70 hover:text-terra font-medium transition-colors">
               <HelpCircle size={15} className="text-terra/70" />
@@ -688,6 +693,11 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* ═══ Pricing / Subscription Plans ═══ */}
+      <section id="pricing" className="py-20 md:py-28 bg-white border-y border-paper-mist2">
+        <PricingSection />
+      </section>
+
       {/* ═══ FAQ Section ═══ */}
       <section id="faq" ref={faqRef} className="landing-section bg-white border-y border-paper-mist2 py-20 md:py-24">
         <div className="max-w-3xl mx-auto px-4 sm:px-6">
@@ -810,7 +820,7 @@ export default function LandingPage() {
                   </div>
                   <div>
                     <p className="text-white/60 text-xs uppercase tracking-widest font-semibold">{t('Address')}</p>
-                    <p className="text-white/80 font-medium mt-0.5">Bashundhara R.A, Dhaka 1229, Bangladesh</p>
+                    <p className="text-white/80 font-medium mt-0.5">{t('Bashundhara R.A, Dhaka 1229, Bangladesh')}</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-4">
@@ -903,6 +913,7 @@ export default function LandingPage() {
             {/* Center: navigation links */}
             <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 shrink-0">
               <a href="#features" className="text-xs text-white/35 hover:text-white/70 transition-colors">{t('Features')}</a>
+              <a href="#pricing" className="text-xs text-white/35 hover:text-white/70 transition-colors">{t('Pricing')}</a>
               <a href="#faq" className="text-xs text-white/35 hover:text-white/70 transition-colors">{t('FAQ')}</a>
               {posts.length > 0 && <a href="#blog" className="text-xs text-white/35 hover:text-white/70 transition-colors">{t('Blog')}</a>}
               <a href="#contact" className="text-xs text-white/35 hover:text-white/70 transition-colors">{t('Contact')}</a>
@@ -910,7 +921,7 @@ export default function LandingPage() {
 
             {/* Right: developer credits + social links */}
             <div className="flex items-center gap-2.5 shrink-0">
-              <span className="text-white/25">Developed by</span>
+              <span className="text-white/25">{t('Developed by')}</span>
               <a href="https://github.com/robinncode" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-white/40 hover:text-white/70 transition-colors">
                 <svg viewBox="0 0 16 16" className="w-3.5 h-3.5" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.54-.17.54-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2.01-.27.68 0 1.36.09 2.01.27 1.53-1.03 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38C13.71 14.53 16 11.53 16 8c0-4.42-3.58-8-8-8z" /></svg>
               </a>

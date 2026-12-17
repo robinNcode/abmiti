@@ -109,3 +109,22 @@ export const requireUser = (req: Request, _res: Response, next: NextFunction): v
   if (req.user?.userType !== 'user') throw new ForbiddenError('User account access required');
   next();
 };
+
+/** Gate premium routes behind an active Pro subscription. */
+export const requireSubscription = (req: Request, _res: Response, next: NextFunction): void => {
+  const userId = req.user?.userId;
+  if (!userId) {
+    next(new UnauthorizedError('Authentication required'));
+    return;
+  }
+  void import('../../modules/auth/auth.service')
+    .then(({ authService }) => authService.getEntitlements(userId))
+    .then((entitlements) => {
+      if (entitlements.status !== 'active') {
+        next(new ForbiddenError('Active Pro subscription required to access this feature'));
+        return;
+      }
+      next();
+    })
+    .catch(next);
+};

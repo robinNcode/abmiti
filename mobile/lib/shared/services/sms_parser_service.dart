@@ -67,12 +67,6 @@ class SmsParserService {
     await _methods.invokeMethod<void>('removeCandidates', {'ids': ids});
   }
 
-  // TEMP TEST DATA — remove once SMS parsing has been verified.
-  Future<void> seedTestMessages() async {
-    if (!isSupported) return;
-    await _methods.invokeMethod<void>('seedTestMessages');
-  }
-
   /// Legacy drain-style API kept for backwards compatibility.
   Future<List<Map<String, dynamic>>> consumePendingCandidates() async {
     if (!isSupported) return const [];

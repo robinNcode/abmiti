@@ -11,7 +11,8 @@ import {
   LifeBuoy,
   CreditCard,
   ArrowDownLeft,
-  PieChart
+  PieChart,
+  ScanLine
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useAuthStore } from "@/store/authStore";
@@ -27,16 +28,18 @@ type NavItem = {
   icon: typeof LayoutDashboard;
   label: string;
   end?: boolean;
+  pro?: boolean;
 };
 
 const OVERVIEW: NavItem[] = [
   { to: "/dashboard", icon: LayoutDashboard, label: "Dashboard", end: true },
   { to: "/entries", icon: List, label: "Entries" },
+  { to: "/bill-scanner", icon: ScanLine, label: "Bill Scanner", pro: true },
 ];
 
 const PLANNING: NavItem[] = [
-  { to: "/receivables", icon: ArrowDownLeft, label: "Receivables" },
-  { to: "/payables", icon: CreditCard, label: "Payables" },
+  { to: "/receivables", icon: ArrowDownLeft, label: "Receivables", pro: true },
+  { to: "/payables", icon: CreditCard, label: "Payables", pro: true },
   { to: "/investments", icon: TrendingUp, label: "Investments" },
   { to: "/budget", icon: PieChart, label: "Budget" },
 ];
@@ -62,13 +65,15 @@ const MOBILE_NAV: NavItem[] = [
 
 function NavGroup({ title, items }: { title: string; items: NavItem[] }) {
   const { t } = useTranslation();
+  const { user } = useAuthStore();
+  const isPro = user?.entitlements?.status === "active";
   return (
     <div className="mb-4">
       <p className="px-3 mb-1.5 text-[10px] font-semibold uppercase tracking-widest text-ink/35">
         {title}
       </p>
       <div className="space-y-0.5">
-        {items.map(({ to, icon: Icon, label, end }) => (
+        {items.map(({ to, icon: Icon, label, end, pro }) => (
           <NavLink
             key={to}
             to={to}
@@ -82,8 +87,22 @@ function NavGroup({ title, items }: { title: string; items: NavItem[] }) {
               )
             }
           >
-            <Icon size={16} className="shrink-0" />
-            <span className="truncate">{t(label)}</span>
+            {({ isActive }) => (
+              <>
+                <Icon size={16} className="shrink-0" />
+                <span className="truncate flex-1">{t(label)}</span>
+                {pro && !isPro && (
+                  <span
+                    className={cx(
+                      "rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider shrink-0",
+                      isActive ? "bg-white/20 text-white" : "bg-mustard/15 text-mustard-dark",
+                    )}
+                  >
+                    {t("Pro")}
+                  </span>
+                )}
+              </>
+            )}
           </NavLink>
         ))}
       </div>
