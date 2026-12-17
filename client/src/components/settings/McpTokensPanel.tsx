@@ -13,7 +13,8 @@ import {
   X,
 } from 'lucide-react';
 import { CreatedMcpToken, mcpTokensApi } from '@/api/mcpTokens';
-import { EmptyState, Spinner } from '@/components/ui';
+import { EmptyState, ProFeatureGate, Spinner } from '@/components/ui';
+import { useEntitlement } from '@/features/billScan/useEntitlement';
 import { localizedApiError } from '@/utils';
 
 const REMOTE_MCP_URL = 'https://robin.adovasoft.com/abmiti/api/v1/mcp';
@@ -38,6 +39,7 @@ function buildMcpJsonSnippet(tokenPlaceholder: string): string {
 export default function McpTokensPanel() {
   const { t } = useTranslation();
   const qc = useQueryClient();
+  const { isEntitled: isMcpEntitled } = useEntitlement('mcp');
   const [tokenName, setTokenName] = useState('');
   const [revealedToken, setRevealedToken] = useState<CreatedMcpToken | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -45,6 +47,7 @@ export default function McpTokensPanel() {
   const { data: tokens = [], isLoading } = useQuery({
     queryKey: ['mcp-tokens'],
     queryFn: mcpTokensApi.list,
+    enabled: isMcpEntitled,
   });
 
   const createMutation = useMutation({
@@ -96,6 +99,15 @@ export default function McpTokensPanel() {
 
   const activeTokenPlaceholder = revealedToken?.token ?? '<your-abmiti-mcp-token>';
   const mcpJsonSnippet = buildMcpJsonSnippet(activeTokenPlaceholder);
+
+  if (!isMcpEntitled) {
+    return (
+      <ProFeatureGate
+        featureName="MCP Server & AI Assistant"
+        description="Connect AI assistants like Claude or Cursor directly to your Abmiti ledger using Personal Access Tokens. Subscribe to Pro to unlock MCP access."
+      />
+    );
+  }
 
   return (
     <div className="space-y-6">

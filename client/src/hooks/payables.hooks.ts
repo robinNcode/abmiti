@@ -12,10 +12,11 @@ export const payableQK = {
   netPosition: ['summary', 'net-position'] as const,
 };
 
-export const usePayables = (status?: string) =>
+export const usePayables = (status?: string, enabled = true) =>
   useQuery({
     queryKey: payableQK.list(status),
     queryFn: () => payablesApi.list(status),
+    enabled,
   });
 
 export const usePayable = (id: string) =>

@@ -84,6 +84,13 @@ export const adminController = {
     } catch (e) { next(e); }
   },
   async subscriptions(req: Request, res: Response, next: NextFunction) { try { sendSuccess(res, await adminService.subscriptions(req.user!.userId)); } catch (e) { next(e); } },
+  async userPayments(req: Request, res: Response, next: NextFunction) { try { sendSuccess(res, await adminService.userPayments(req.user!.userId)); } catch (e) { next(e); } },
+  async cancelSubscription(req: Request, res: Response, next: NextFunction) {
+    try {
+      const subscriptionId = typeof req.body?.subscriptionId === 'string' ? req.body.subscriptionId : undefined;
+      sendSuccess(res, await adminService.cancelSubscription(req.user!.userId, subscriptionId), 'Subscription auto-renew disabled');
+    } catch (e) { next(e); }
+  },
   async sendNotification(req: Request, res: Response, next: NextFunction) {
     try {
       const { title, message, targetUserId, targetUserIds } = req.body;

@@ -6,4 +6,4 @@ export const BlogPost = record('BlogPost', { title: String, slug: String, excerp
 export const SiteConfig = record('SiteConfig', { key: String, value: Schema.Types.Mixed });
 export const Notification = record('Notification', { title: String, message: String, targetUserId: String, readBy: [String], clearedBy: [String] });
 export const Payment = record('Payment', { userId: String, transactionId: String, amount: Number, plan: String, status: String, gatewayData: Schema.Types.Mixed });
-export const Subscription = record('Subscription', { userId: String, transactionId: String, plan: String, startsAt: Date, expiresAt: Date, status: String });
+export const Subscription = record('Subscription', { userId: String, transactionId: String, plan: String, startsAt: Date, expiresAt: Date, status: String, autoRenew: { type: Boolean, default: true }, cancelledAt: { type: Date, default: null } });

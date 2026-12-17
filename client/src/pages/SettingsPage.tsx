@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Trash2, Edit2, Plus, Wallet, Bot } from 'lucide-react';
 import { PageHeader, Modal, Spinner, EmptyState } from '@/components/ui';
 import { useBudgets, useDeleteBudget } from '@/hooks';
@@ -14,9 +15,25 @@ type SettingsTab = 'budgets' | 'billing' | 'mcp';
 
 export default function SettingsPage() {
   const { t } = useTranslation();
-  const [tab, setTab] = useState<SettingsTab>('budgets');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialTab = searchParams.get('tab');
+  const [tab, setTab] = useState<SettingsTab>(
+    initialTab === 'billing' || initialTab === 'mcp' ? initialTab : 'budgets',
+  );
   const [modalOpen, setModalOpen] = useState(false);
   const [editData, setEditData] = useState<IBudgetInput | undefined>();
+
+  useEffect(() => {
+    const paramTab = searchParams.get('tab');
+    if (paramTab === 'billing' || paramTab === 'mcp' || paramTab === 'budgets') {
+      setTab(paramTab);
+    }
+  }, [searchParams]);
+
+  const handleTabChange = (nextTab: SettingsTab) => {
+    setTab(nextTab);
+    setSearchParams(nextTab === 'budgets' ? {} : { tab: nextTab }, { replace: true });
+  };
   
   const { data: budgets = [], isLoading } = useBudgets();
   const deleteBudget = useDeleteBudget();
@@ -53,7 +70,7 @@ export default function SettingsPage() {
             { key: 'billing', label: t('Billing & Subscriptions'), icon: <Wallet size={14} /> },
             { key: 'mcp', label: t('aiAssistantMcp'), icon: <Bot size={14} /> },
           ] as const).map(({ key, label, icon }) => (
-            <button key={key} onClick={() => setTab(key)}
+            <button key={key} onClick={() => handleTabChange(key)}
               className={cx(
                 'px-4 sm:px-5 py-2 rounded-xl text-sm font-medium border transition-all inline-flex items-center gap-2',
                 tab === key

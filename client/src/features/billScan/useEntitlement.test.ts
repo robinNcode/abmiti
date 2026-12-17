@@ -17,6 +17,8 @@ describe('evaluateEntitlement (bill_scan gating)', () => {
     const res = evaluateEntitlement(
       {
         billScan: true,
+        mcp: true,
+        doubleAccounting: true,
         plan: 'monthly',
         status: 'active',
         expiresAt: '2027-01-10T12:00:00Z',
@@ -41,6 +43,8 @@ describe('evaluateEntitlement (bill_scan gating)', () => {
     const res = evaluateEntitlement(
       {
         billScan: true,
+        mcp: true,
+        doubleAccounting: true,
         plan: 'monthly',
         status: 'active',
         expiresAt: '2026-12-10T11:59:00Z',
@@ -61,6 +65,8 @@ describe('evaluateEntitlement (bill_scan gating)', () => {
       userType: 'user',
       entitlements: {
         billScan: false,
+        mcp: false,
+        doubleAccounting: false,
         plan: 'monthly',
         status: 'expired',
         expiresAt: '2026-12-09T00:00:00Z',
@@ -75,5 +81,21 @@ describe('evaluateEntitlement (bill_scan gating)', () => {
     expect(authApi.me).toHaveBeenCalledTimes(1);
     expect(check.allowed).toBe(false);
     expect(check.status).toBe('expired');
+  });
+
+  it('gates mcp and double_accounting for active vs unsubscribed users', () => {
+    const active = {
+      billScan: true,
+      mcp: true,
+      doubleAccounting: true,
+      plan: 'annual',
+      status: 'active' as const,
+      expiresAt: '2027-12-10T12:00:00Z',
+    };
+    expect(evaluateEntitlement(active, 'mcp', now).allowed).toBe(true);
+    expect(evaluateEntitlement(active, 'double_accounting', now).allowed).toBe(true);
+
+    expect(evaluateEntitlement(undefined, 'mcp', now).allowed).toBe(false);
+    expect(evaluateEntitlement(undefined, 'double_accounting', now).allowed).toBe(false);
   });
 });

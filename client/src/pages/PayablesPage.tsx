@@ -18,7 +18,8 @@ import {
   useAccounts,
   useCategories,
 } from '@/hooks';
-import { PageHeader, Modal, EmptyState, Spinner } from '@/components/ui';
+import { PageHeader, Modal, EmptyState, ProFeatureGate, Spinner } from '@/components/ui';
+import { useEntitlement } from '@/features/billScan/useEntitlement';
 import { IPayable, PayableKind, PaymentSource } from '@/types';
 import { formatBDT } from '@/utils';
 
@@ -29,7 +30,8 @@ export default function PayablesPage() {
   const [payingPayable, setPayingPayable] = useState<IPayable | null>(null);
   const [drawerPayableId, setDrawerPayableId] = useState<string | null>(null);
 
-  const { data: payables = [], isLoading } = usePayables(filter === 'all' ? undefined : filter);
+  const { isEntitled: hasDoubleAccounting } = useEntitlement('double_accounting');
+  const { data: payables = [], isLoading } = usePayables(filter === 'all' ? undefined : filter, hasDoubleAccounting);
 
   // Stats calculation
   const openPayables = payables.filter((p) => p.status === 'open');
@@ -50,15 +52,27 @@ export default function PayablesPage() {
         title={t('Payables')}
         subtitle={t('Track and settle your liabilities, loans, and credit payables')}
         action={
-          <button
-            onClick={() => setCreateModalOpen(true)}
-            className="btn-primary flex items-center gap-2 text-sm"
-          >
-            <Plus size={16} />
-            {t('Add Payable')}
-          </button>
+          hasDoubleAccounting ? (
+            <button
+              onClick={() => setCreateModalOpen(true)}
+              className="btn-primary flex items-center gap-2 text-sm"
+            >
+              <Plus size={16} />
+              {t('Add Payable')}
+            </button>
+          ) : undefined
         }
       />
+
+      {!hasDoubleAccounting ? (
+        <div className="px-4 md:px-8 pb-10">
+          <ProFeatureGate
+            featureName="Double Accounting — Payables"
+            description="Track borrowed cash, unpaid expenses, and settle liabilities directly against your bank or wallet accounts. Subscribe to Pro to unlock Double Accounting."
+          />
+        </div>
+      ) : (
+      <>
 
       <div className="px-4 md:px-8 space-y-6 pb-12">
         {/* Quick Summary Cards */}
@@ -261,6 +275,8 @@ export default function PayablesPage() {
           payableId={drawerPayableId}
           onClose={() => setDrawerPayableId(null)}
         />
+      )}
+      </>
       )}
     </div>
   );

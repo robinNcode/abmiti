@@ -14,7 +14,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { PageHeader, Spinner } from '@/components/ui';
+import { PageHeader, ProFeatureGate, Spinner } from '@/components/ui';
 import { useAccounts, useCategories, useCreateEntry } from '@/hooks';
 import { PaymentSource } from '@/types';
 import { cx, formatBDT, sourceLabel } from '@/utils';
@@ -217,17 +217,27 @@ export default function BillScannerPage() {
         title={t('Bill Scanner')}
         subtitle={t('Scan a receipt or paste bill text to extract expense details')}
         action={
-          <button
-            type="button"
-            onClick={handleReset}
-            className="btn-ghost text-sm gap-1.5"
-          >
-            <RotateCcw size={15} />
-            <span>{t('Scan Another')}</span>
-          </button>
+          isEntitled ? (
+            <button
+              type="button"
+              onClick={handleReset}
+              className="btn-ghost text-sm gap-1.5"
+            >
+              <RotateCcw size={15} />
+              <span>{t('Scan Another')}</span>
+            </button>
+          ) : undefined
         }
       />
 
+      {!isEntitled ? (
+        <div className="px-4 md:px-8 pb-12">
+          <ProFeatureGate
+            featureName="Mobile Bill & Receipt Scanner"
+            description="Scan paper receipts and invoices using your camera or gallery with on-device OCR. Subscribe to Pro to unlock the Bill Scanner."
+          />
+        </div>
+      ) : (
       <div className="px-4 md:px-8 pb-12 grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left: Capture / Input */}
         <div className="lg:col-span-5 space-y-4">
@@ -562,6 +572,7 @@ export default function BillScannerPage() {
           </form>
         </div>
       </div>
+      )}
     </div>
   );
 }

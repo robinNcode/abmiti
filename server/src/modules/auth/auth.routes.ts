@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { authController } from './auth.controller';
 import { registerValidator, loginValidator, refreshValidator, updateProfileValidator, createMcpTokenValidator } from './auth.validators';
-import { authenticate, validate } from '../../shared/middleware';
+import { authenticate, requireSubscription, validate } from '../../shared/middleware';
 
 const router = Router();
 
@@ -12,7 +12,7 @@ router.get('/me',        authenticate,               authController.me);
 router.patch('/me',      authenticate, updateProfileValidator, validate, authController.updateMe);
 
 // MCP Personal Access Tokens
-router.post('/mcp-tokens',       authenticate, createMcpTokenValidator, validate, authController.createMcpToken);
+router.post('/mcp-tokens',       authenticate, requireSubscription, createMcpTokenValidator, validate, authController.createMcpToken);
 router.get('/mcp-tokens',        authenticate, authController.listMcpTokens);
 router.delete('/mcp-tokens/:id', authenticate, authController.revokeMcpToken);
 

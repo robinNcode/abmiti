@@ -134,3 +134,4 @@ export const TypeBadge = ({ type }: { type: 'income' | 'expense' }) => {
 
 export * from './UserAvatar';
 export * from './AdSense';
+export { default as ProFeatureGate } from './ProFeatureGate';

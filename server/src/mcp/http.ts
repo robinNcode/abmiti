@@ -3,6 +3,7 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import { env } from '../config/env';
 import { logger } from '../config/logger';
 import { extractBearerToken, resolveMcpUserId } from './auth';
+import { authService } from '../modules/auth/auth.service';
 import { createMcpContext } from './context';
 import { createAbmitiMcpServer } from './server';
 
@@ -102,6 +103,29 @@ router.all('/', async (req: Request, res: Response): Promise<void> => {
     res.status(401).json({
       jsonrpc: '2.0',
       error: { code: -32001, message },
+      id: null,
+    });
+    return;
+  }
+
+  try {
+    const entitlements = await authService.getEntitlements(userId);
+    if (entitlements.status !== 'active') {
+      res.status(403).json({
+        jsonrpc: '2.0',
+        error: {
+          code: -32003,
+          message: 'Forbidden: Active Pro subscription required to use the MCP server',
+        },
+        id: null,
+      });
+      return;
+    }
+  } catch (err) {
+    logger.error('MCP subscription check failed', err);
+    res.status(500).json({
+      jsonrpc: '2.0',
+      error: { code: -32603, message: 'Internal error verifying subscription' },
       id: null,
     });
     return;

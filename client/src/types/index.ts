@@ -3,6 +3,9 @@ export type PaymentSource = 'bank' | 'bkash' | 'nagad' | 'cash' | 'card' | 'othe
 
 export interface UserEntitlements {
   billScan: boolean;
+  mcp: boolean;
+  doubleAccounting: boolean;
+  autoRenew?: boolean;
   plan: string | null;
   status: 'active' | 'expired' | 'none';
   expiresAt: string | null;

@@ -3,7 +3,7 @@ import { authApi } from '@/api/auth.api';
 import { useAuthStore } from '@/store/authStore';
 import { UserEntitlements } from '@/types';
 
-export type EntitlementFeature = 'bill_scan';
+export type EntitlementFeature = 'bill_scan' | 'mcp' | 'double_accounting';
 
 export interface EntitlementCheckResult {
   allowed: boolean;
@@ -25,19 +25,25 @@ export function evaluateEntitlement(
     entitlements.expiresAt !== null &&
     Date.parse(entitlements.expiresAt) < nowMs;
 
-  if (feature === 'bill_scan') {
-    const allowed =
-      entitlements.billScan === true &&
-      entitlements.status === 'active' &&
-      !isExpiredByTime;
-    return {
-      allowed,
-      status: isExpiredByTime ? 'expired' : entitlements.status,
-      expiresAt: entitlements.expiresAt,
-    };
-  }
+  const featureFlag =
+    feature === 'bill_scan'
+      ? entitlements.billScan === true
+      : feature === 'mcp'
+        ? entitlements.mcp === true
+        : feature === 'double_accounting'
+          ? entitlements.doubleAccounting === true
+          : false;
 
-  return { allowed: false, status: 'none', expiresAt: null };
+  const allowed =
+    featureFlag &&
+    entitlements.status === 'active' &&
+    !isExpiredByTime;
+
+  return {
+    allowed,
+    status: isExpiredByTime ? 'expired' : entitlements.status,
+    expiresAt: entitlements.expiresAt,
+  };
 }
 
 /**

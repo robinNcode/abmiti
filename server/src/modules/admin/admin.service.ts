@@ -2,7 +2,7 @@ import { randomUUID } from 'crypto';
 import { env } from '../../config/env';
 import { getMySQLPool } from '../../infrastructure/database/mysql/connection';
 import { ContactMessage, BlogPost, SiteConfig, Notification, Payment, Subscription } from './admin.model';
-import { BadRequestError, ForbiddenError } from '../../shared/utils/errors';
+import { BadRequestError, ForbiddenError, NotFoundError } from '../../shared/utils/errors';
 import { transformUserData } from '../../shared/utils/userDataEncryption';
 
 type RecordData = Record<string, any>;
@@ -530,15 +530,44 @@ export const adminService = {
     if (result.affectedRows) return data;
     return create(Payment, 'payments', data);
   },
+  userPayments: async (userId: string) => env.DB_PROVIDER === 'mongodb'
+    ? Payment.find({ userId }).sort({ createdAt: -1 })
+    : getMySQLPool().execute('SELECT * FROM payments WHERE user_id=? ORDER BY created_at DESC', [userId]).then(([rows]) => rows),
   allPayments: () => all(Payment, 'payments'),
   activateSubscription: async (userId: string, transactionId: string, plan: string) => {
     const startsAt = new Date(); const expiresAt = new Date(startsAt);
     if (plan === 'monthly') expiresAt.setMonth(expiresAt.getMonth() + 1);
     else expiresAt.setFullYear(expiresAt.getFullYear() + 1);
-    const data = { userId, transactionId, plan, startsAt, expiresAt, status: 'active' };
+    const data = { userId, transactionId, plan, startsAt, expiresAt, status: 'active', autoRenew: true, cancelledAt: null };
     if (env.DB_PROVIDER === 'mongodb') return Subscription.findOneAndUpdate({ transactionId }, { $setOnInsert: data }, { upsert: true, new: true });
-    await getMySQLPool().execute('INSERT IGNORE INTO subscriptions (id,user_id,transaction_id,plan,starts_at,expires_at,status) VALUES (?,?,?,?,?,?,?)', [randomUUID(), userId, transactionId, plan, startsAt, expiresAt, 'active']);
+    await getMySQLPool().execute('INSERT IGNORE INTO subscriptions (id,user_id,transaction_id,plan,starts_at,expires_at,status,auto_renew) VALUES (?,?,?,?,?,?,?,?)', [randomUUID(), userId, transactionId, plan, startsAt, expiresAt, 'active', true]);
     return data;
+  },
+  cancelSubscription: async (userId: string, subscriptionId?: string) => {
+    const now = new Date();
+    if (env.DB_PROVIDER === 'mongodb') {
+      const filter: Record<string, unknown> = { userId, status: 'active', expiresAt: { $gte: now } };
+      if (subscriptionId) filter._id = subscriptionId;
+      const sub = await Subscription.findOne(filter).sort({ expiresAt: -1 });
+      if (!sub) throw new NotFoundError('Active subscription');
+      sub.autoRenew = false;
+      sub.cancelledAt = now;
+      await sub.save();
+      return sub;
+    }
+    const pool = getMySQLPool();
+    const params: string[] = [userId];
+    let query = 'SELECT * FROM subscriptions WHERE user_id=? AND status=\'active\' AND expires_at >= NOW()';
+    if (subscriptionId) {
+      query += ' AND id=?';
+      params.push(subscriptionId);
+    }
+    query += ' ORDER BY expires_at DESC LIMIT 1';
+    const [rows] = await pool.execute<any[]>(query, params);
+    const existing = rows[0];
+    if (!existing) throw new NotFoundError('Active subscription');
+    await pool.execute('UPDATE subscriptions SET auto_renew=FALSE, cancelled_at=? WHERE id=?', [now, existing.id]);
+    return { ...existing, auto_renew: false, cancelled_at: now };
   },
   subscriptions: async (userId: string) => env.DB_PROVIDER === 'mongodb'
     ? Subscription.find({ userId }).sort({ createdAt: -1 })
