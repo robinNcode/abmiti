@@ -1,4 +1,7 @@
+import { useTranslation } from 'react-i18next';
+
 export default function GoogleAuthButton() {
+  const { t } = useTranslation();
   const handleGoogleLogin = () => {
     // Redirect directly to the backend's Google Auth endpoint
     // We construct the full URL to ensure it hits the backend correctly.
@@ -30,7 +33,7 @@ export default function GoogleAuthButton() {
           fill="#EA4335"
         />
       </svg>
-      Continue with Google
+      {t('Continue with Google')}
     </button>
   );
 }

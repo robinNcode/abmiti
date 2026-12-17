@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { siteApi } from '@/api/site.api';
 import toast from 'react-hot-toast';
+import type { TFunction } from 'i18next';
 import { Settings, Save, LayoutTemplate, Type, Image as ImageIcon, Upload, Trash2, X } from 'lucide-react';
 import { getImageUrl } from '@/utils';
 
@@ -45,15 +46,17 @@ const normalizeContent = (value: unknown): Record<string, string> => {
 const isValidImageRef = (value: string): boolean =>
   /^(https?:\/\/|data:image\/|\/|public\/)/i.test(value);
 
-const validate = (config: SiteConfig): string | null => {
-  if (config.title.length > 120) return 'Site title is too long (max 120 characters)';
-  if (config.subtitle.length > 300) return 'Site subtitle is too long (max 300 characters)';
+const validate = (config: SiteConfig, t: TFunction): string | null => {
+  if (config.title.length > 120) return t('Site title is too long (max 120 characters)');
+  if (config.subtitle.length > 300) return t('Site subtitle is too long (max 300 characters)');
   if (config.logo.trim() && !isValidImageRef(config.logo.trim())) {
-    return 'Logo must be a valid image URL (https://… or an uploaded path)';
+    return t('Logo must be a valid image URL (https://… or an uploaded path)');
   }
   for (const [key, value] of Object.entries(config.content)) {
-    if (typeof value !== 'string') return `Content field "${key}" must be text`;
-    if (value.length > 500) return `Content field "${labelFromKey(key)}" is too long (max 500 characters)`;
+    if (typeof value !== 'string') return t('Content field "{{key}}" must be text', { key });
+    if (value.length > 500) {
+      return t('Content field "{{label}}" is too long (max 500 characters)', { label: t(labelFromKey(key)) });
+    }
   }
   return null;
 };
@@ -77,7 +80,6 @@ export default function AdminConfigPage() {
         });
       })
       .catch(() => { })
-      .catch(() => { })
       .finally(() => setLoading(false));
   }, []);
 
@@ -97,9 +99,9 @@ export default function AdminConfigPage() {
     try {
       const { url } = await siteApi.uploadPostImage(file);
       setConfig((cur) => ({ ...cur, logo: url }));
-      toast.success('Logo uploaded');
+      toast.success(t('Logo uploaded'));
     } catch {
-      toast.error('Logo upload failed');
+      toast.error(t('Logo upload failed'));
     } finally {
       setUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -116,7 +118,7 @@ export default function AdminConfigPage() {
       ),
     };
 
-    const error = validate(payload);
+    const error = validate(payload, t);
     if (error) {
       toast.error(error);
       return;
@@ -131,9 +133,9 @@ export default function AdminConfigPage() {
         logo: typeof saved?.logo === 'string' ? saved.logo : payload.logo,
         content: normalizeContent(saved?.content ?? payload.content),
       });
-      toast.success('Website configuration saved');
+      toast.success(t('Website configuration saved'));
     } catch {
-      toast.error('Failed to save configuration');
+      toast.error(t('Failed to save configuration'));
     } finally {
       setSaving(false);
     }
@@ -154,7 +156,7 @@ export default function AdminConfigPage() {
           <p className="text-sm text-white/35 mt-0.5">{t('Manage public website details and landing page content')}</p>
         </div>
         <button onClick={handleSave} disabled={saving || uploading} className="admin-btn-primary">
-          {saving ? <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> : <><Save size={14} /> Save Changes</>}
+          {saving ? <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> : <><Save size={14} /> {t('Save Changes')}</>}
         </button>
       </div>
 
@@ -169,25 +171,25 @@ export default function AdminConfigPage() {
           </div>
 
           <div>
-            <label className="admin-label"><Type size={12} className="inline mr-1 mb-0.5 opacity-50" /> Site Title</label>
+            <label className="admin-label"><Type size={12} className="inline mr-1 mb-0.5 opacity-50" /> {t('Site Title')}</label>
             <input className="admin-input w-full" value={config.title} onChange={(e) => setConfig({ ...config, title: e.target.value })} placeholder="Abmiti" />
           </div>
 
           <div>
-            <label className="admin-label"><Type size={12} className="inline mr-1 mb-0.5 opacity-50" /> Site Subtitle</label>
-            <input className="admin-input w-full" value={config.subtitle} onChange={(e) => setConfig({ ...config, subtitle: e.target.value })} placeholder="Your personal financial companion" />
+            <label className="admin-label"><Type size={12} className="inline mr-1 mb-0.5 opacity-50" /> {t('Site Subtitle')}</label>
+            <input className="admin-input w-full" value={config.subtitle} onChange={(e) => setConfig({ ...config, subtitle: e.target.value })} placeholder={t('Your personal financial companion')} />
           </div>
 
           <div>
-            <label className="admin-label"><ImageIcon size={12} className="inline mr-1 mb-0.5 opacity-50" /> Logo</label>
+            <label className="admin-label"><ImageIcon size={12} className="inline mr-1 mb-0.5 opacity-50" /> {t('Logo')}</label>
             <div className="flex items-center gap-3">
               {config.logo ? (
                 <div className="relative shrink-0">
-                  <img src={getImageUrl(config.logo)} alt="Logo preview" className="h-12 max-w-[160px] object-contain rounded-md border border-white/10 bg-white/5 p-1" />
+                  <img src={getImageUrl(config.logo)} alt={t('Logo preview')} className="h-12 max-w-[160px] object-contain rounded-md border border-white/10 bg-white/5 p-1" />
                   <button
                     type="button"
                     onClick={() => setConfig({ ...config, logo: '' })}
-                    title="Remove logo"
+                    title={t('Remove logo')}
                     className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-red-500/90 text-white flex items-center justify-center hover:bg-red-500 transition-colors"
                   >
                     <X size={11} />
@@ -204,10 +206,10 @@ export default function AdminConfigPage() {
                 disabled={uploading}
                 className="admin-btn-ghost"
               >
-                {uploading ? <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> : <><Upload size={13} /> {config.logo ? 'Replace' : 'Upload'}</>}
+                {uploading ? <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> : <><Upload size={13} /> {config.logo ? t('Replace') : t('Upload')}</>}
               </button>
               {config.logo && (
-                <button type="button" onClick={() => setConfig({ ...config, logo: '' })} className="admin-icon-btn text-red-400/60 hover:text-red-400" title="Remove logo">
+                <button type="button" onClick={() => setConfig({ ...config, logo: '' })} className="admin-icon-btn text-red-400/60 hover:text-red-400" title={t('Remove logo')}>
                   <Trash2 size={14} />
                 </button>
               )}
@@ -226,9 +228,9 @@ export default function AdminConfigPage() {
               className="admin-input w-full mt-2 text-xs"
               value={config.logo}
               onChange={(e) => setConfig({ ...config, logo: e.target.value })}
-              placeholder="or paste an image URL"
+              placeholder={t('or paste an image URL')}
             />
-            <p className="text-[10px] text-white/20 mt-1">Leave blank to use the default text logo.</p>
+            <p className="text-[10px] text-white/20 mt-1">{t('Leave blank to use the default text logo.')}</p>
           </div>
         </div>
 
@@ -244,26 +246,26 @@ export default function AdminConfigPage() {
           <div className="flex-1 space-y-4">
             {fields.map((field) => (
               <div key={field.key}>
-                <label className="admin-label">{field.label}</label>
+                <label className="admin-label">{t(field.label)}</label>
                 {field.multiline ? (
                   <textarea
                     className="admin-input w-full min-h-[80px] leading-relaxed resize-y"
                     value={config.content[field.key] ?? ''}
                     onChange={(e) => setContent(field.key, e.target.value)}
-                    placeholder={field.placeholder}
+                    placeholder={field.placeholder ? t(field.placeholder) : undefined}
                   />
                 ) : (
                   <input
                     className="admin-input w-full"
                     value={config.content[field.key] ?? ''}
                     onChange={(e) => setContent(field.key, e.target.value)}
-                    placeholder={field.placeholder}
+                    placeholder={field.placeholder ? t(field.placeholder) : undefined}
                   />
                 )}
               </div>
             ))}
             <p className="text-[10px] text-white/20">
-              These values feed the public landing page. Leave a field blank to use its built-in default text.
+              {t('These values feed the public landing page. Leave a field blank to use its built-in default text.')}
             </p>
           </div>
         </div>
