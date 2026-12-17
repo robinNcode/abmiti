@@ -14,6 +14,7 @@ import '../../shared/widgets/shimmer_loading.dart';
 import '../../shared/widgets/stat_chip.dart';
 import 'entry_form.dart';
 import 'sms_suggestions_section.dart';
+import '../bill_scan/bill_scanner_screen.dart';
 
 /// Overview Dashboard Tab with glossy hero card, pastel stat chips,
 /// budget utilization progress, and recent entries.
@@ -518,7 +519,40 @@ class _OverviewTabState extends State<OverviewTab> {
               );
             },
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
+
+          // ── Quick Bill Scanner Action ──────────────────────────────
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => BillScannerScreen(
+                    financeRepo: widget.financeRepo,
+                    onEntryCreated: _loadData,
+                  ),
+                ),
+              ),
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                side: BorderSide(color: AppColors.terra.withAlpha(90)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+              ),
+              icon: const Icon(Icons.document_scanner_outlined,
+                  size: 18, color: AppColors.terra),
+              label: Text(
+                loc.tr('scan_bill'),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.terra,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
 
           // ── SMS Transaction Suggestions ────────────────────────────
           SmsSuggestionsSection(

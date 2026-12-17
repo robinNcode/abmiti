@@ -72,6 +72,7 @@ class AppLocale extends ChangeNotifier {
     'nav_categories': 'Categories',
     'nav_reports': 'Monthly Reports',
     'nav_sms_entry': 'SMS Entry',
+    'nav_bill_scanner': 'Bill Scanner',
     'nav_profile': 'Profile & Settings',
     'nav_sign_out': 'Sign Out',
 
@@ -439,6 +440,34 @@ class AppLocale extends ChangeNotifier {
     'sms_entry_ignore_all': 'Ignore all',
     'sms_entry_ignored_all': 'All SMS suggestions ignored',
 
+    // Bill Scanner
+    'bill_scanner_title': 'Bill Scanner',
+    'bill_scanner_subtitle':
+        'Scan a receipt or paste bill text to extract expense details.',
+    'scan_bill': 'Scan Bill',
+    'scan_camera': 'Camera',
+    'scan_gallery': 'Gallery',
+    'scanning_receipt': 'Scanning…',
+    'scan_language': 'Scan language',
+    'scan_lang_auto': 'Auto',
+    'scan_lang_en': 'EN',
+    'scan_lang_bn': 'বাং',
+    'paste_bill_text': 'Paste receipt text',
+    'paste_bill_hint': 'Paste receipt or bill text here…',
+    'paste_bill_empty': 'Please paste receipt text first.',
+    'parse_bill_text': 'Parse Bill Text',
+    'review_before_saving': 'Review before saving',
+    'view_raw_text': 'Raw text',
+    'hide_raw_text': 'Hide text',
+    'scan_permission_denied': 'Camera or photo permission is required.',
+    'scan_no_text': 'No readable text found on the receipt.',
+    'scan_failed': 'Bill scan failed. Please try again.',
+    'scan_nothing_parsed':
+        'Could not extract bill details. Please enter manually.',
+    'scan_another': 'Scan another',
+    'save_expense': 'Save Expense',
+    'expense_saved': 'Expense saved',
+
     // Common
     'cancel': 'Cancel',
     'edit': 'Edit',
@@ -462,6 +491,7 @@ class AppLocale extends ChangeNotifier {
     'nav_categories': 'ক্যাটাগরি',
     'nav_reports': 'মাসিক রিপোর্ট',
     'nav_sms_entry': 'SMS এন্ট্রি',
+    'nav_bill_scanner': 'বিল স্ক্যানার',
     'nav_profile': 'প্রোফাইল ও সেটিংস',
     'nav_sign_out': 'লগআউট',
 
@@ -829,6 +859,34 @@ class AppLocale extends ChangeNotifier {
     'sms_entry_yesterday': 'গতকাল',
     'sms_entry_ignore_all': 'সব উপেক্ষা করুন',
     'sms_entry_ignored_all': 'সব SMS পরামর্শ উপেক্ষা করা হয়েছে',
+
+    // Bill Scanner
+    'bill_scanner_title': 'বিল স্ক্যানার',
+    'bill_scanner_subtitle':
+        'খরচের তথ্য বের করতে রসিদ স্ক্যান করুন বা বিলের লেখা পেস্ট করুন।',
+    'scan_bill': 'বিল স্ক্যান করুন',
+    'scan_camera': 'ক্যামেরা',
+    'scan_gallery': 'গ্যালারি',
+    'scanning_receipt': 'স্ক্যান হচ্ছে…',
+    'scan_language': 'স্ক্যানের ভাষা',
+    'scan_lang_auto': 'স্বয়ংক্রিয়',
+    'scan_lang_en': 'EN',
+    'scan_lang_bn': 'বাং',
+    'paste_bill_text': 'রসিদের লেখা পেস্ট করুন',
+    'paste_bill_hint': 'রসিদ বা বিলের লেখা এখানে পেস্ট করুন…',
+    'paste_bill_empty': 'অনুগ্রহ করে আগে বিলের লেখা পেস্ট করুন।',
+    'parse_bill_text': 'বিল বিশ্লেষণ করুন',
+    'review_before_saving': 'সংরক্ষণের আগে যাচাই করুন',
+    'view_raw_text': 'মূল লেখা',
+    'hide_raw_text': 'লুকান',
+    'scan_permission_denied': 'ক্যামেরা বা গ্যালারির অনুমতি প্রয়োজন।',
+    'scan_no_text': 'রসিদে পড়ার মতো কোনো লেখা পাওয়া যায়নি।',
+    'scan_failed': 'বিল স্ক্যান ব্যর্থ হয়েছে। আবার চেষ্টা করুন।',
+    'scan_nothing_parsed':
+        'বিলের তথ্য পড়া যায়নি। অনুগ্রহ করে নিজে লিখুন।',
+    'scan_another': 'আবার স্ক্যান করুন',
+    'save_expense': 'খরচ সংরক্ষণ করুন',
+    'expense_saved': 'খরচ সংরক্ষণ করা হয়েছে',
 
     // Common
     'cancel': 'বাতিল',

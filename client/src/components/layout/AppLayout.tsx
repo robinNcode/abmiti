@@ -11,7 +11,8 @@ import {
   LifeBuoy,
   CreditCard,
   ArrowDownLeft,
-  PieChart
+  PieChart,
+  ScanLine
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useAuthStore } from "@/store/authStore";
@@ -32,6 +33,7 @@ type NavItem = {
 const OVERVIEW: NavItem[] = [
   { to: "/dashboard", icon: LayoutDashboard, label: "Dashboard", end: true },
   { to: "/entries", icon: List, label: "Entries" },
+  { to: "/bill-scanner", icon: ScanLine, label: "Bill Scanner" },
 ];
 
 const PLANNING: NavItem[] = [

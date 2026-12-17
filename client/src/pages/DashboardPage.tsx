@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ScanLine } from 'lucide-react';
 import { useMonthlySummary, useEntries, useBudget, useBudgetSummary, useNetPosition, useQuickExpenses } from '@/hooks';
 import { useMonthStore } from '@/store/monthStore';
 import { SummaryCard, PageHeader, Modal, EmptyState, Spinner } from '@/components/ui';
@@ -42,7 +43,11 @@ export default function DashboardPage() {
         title={monthLabel(month, year)}
         subtitle={t('Your financial overview')}
         action={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            <Link to="/bill-scanner" className="btn-ghost border border-terra/30 text-terra text-sm gap-1.5">
+              <ScanLine size={15} />
+              <span>{t('Scan Bill')}</span>
+            </Link>
             <button onClick={() => setModal('income')} className="btn-sage text-sm">↑ {t('income')}</button>
             <button onClick={() => setModal('expense')} className="btn-primary text-sm">↓ {t('expense')}</button>
           </div>

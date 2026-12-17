@@ -6,6 +6,12 @@ import '../../core/localization/app_locale.dart';
 import '../../shared/data/api_client.dart';
 import '../../shared/data/finance_repository.dart';
 import '../categories/category_form.dart';
+import '../bill_scan/bill_scan_controller.dart';
+import '../bill_scan/fallback_ocr_provider.dart';
+import '../bill_scan/mlkit_latin_ocr_provider.dart';
+import '../bill_scan/ocr_provider.dart';
+import '../bill_scan/receipt_parser.dart';
+import '../bill_scan/tesseract_ocr_provider.dart';
 
 /// Modal bottom sheet form for adding or editing a transaction entry.
 class EntryFormModal extends StatefulWidget {
@@ -81,7 +87,10 @@ class _EntryFormModalState extends State<EntryFormModal> {
   bool _showAllCategories = false;
   late DateTime _date;
   bool _submitting = false;
+  bool _scanningBill = false;
   String? _errorMessage;
+  MlKitLatinOcrProvider? _mlKitProvider;
+  BillScanController? _billScanController;
 
   List<Map<String, dynamic>> _categories = [];
   List<Map<String, dynamic>> _budgetLines = [];
@@ -178,6 +187,7 @@ class _EntryFormModalState extends State<EntryFormModal> {
 
   @override
   void dispose() {
+    _mlKitProvider?.dispose();
     _amountController.dispose();
     _noteController.dispose();
     _sectorController.dispose();
@@ -305,6 +315,106 @@ class _EntryFormModalState extends State<EntryFormModal> {
         size: size, color: AppColors.terra);
   }
 
+  Future<void> _showBillScanSheet() async {
+    final loc = context.appLocale;
+    final source = await showModalBottomSheet<BillScanSource>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.camera_alt_rounded,
+                    color: AppColors.terra),
+                title: Text(loc.tr('scan_camera')),
+                onTap: () => Navigator.pop(ctx, BillScanSource.camera),
+              ),
+              ListTile(
+                leading: const Icon(Icons.photo_library_rounded,
+                    color: AppColors.terra),
+                title: Text(loc.tr('scan_gallery')),
+                onTap: () => Navigator.pop(ctx, BillScanSource.gallery),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (source != null && mounted) {
+      await _runBillScan(source);
+    }
+  }
+
+  Future<void> _runBillScan(BillScanSource source) async {
+    final loc = context.appLocale;
+    _mlKitProvider ??= MlKitLatinOcrProvider();
+    _billScanController ??= BillScanController(
+      ocrProvider: FallbackOcrProvider(
+        primary: _mlKitProvider!,
+        fallback: const TesseractOcrProvider(),
+      ),
+    );
+
+    setState(() {
+      _scanningBill = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final payload = await _billScanController!.scan(
+        source: source,
+        hint: OcrLanguageHint.auto,
+      );
+      if (!mounted) return;
+
+      if (!payload.ok) {
+        if (payload.error != 'cancelled') {
+          setState(() {
+            _errorMessage = switch (payload.error) {
+              'permission_denied' => loc.tr('scan_permission_denied'),
+              'no_text' => loc.tr('scan_no_text'),
+              _ => loc.tr('scan_failed'),
+            };
+          });
+        }
+        return;
+      }
+
+      final parsed = ReceiptParser.parse(
+        payload.lines ?? const <String>[],
+        _categories,
+      );
+      if (!parsed.hasAnyField) {
+        setState(() => _errorMessage = loc.tr('scan_nothing_parsed'));
+        return;
+      }
+
+      setState(() {
+        if (parsed.amount != null) {
+          _amountController.text = parsed.amount!.value.toStringAsFixed(
+            parsed.amount!.value == parsed.amount!.value.roundToDouble() ? 0 : 2,
+          );
+        }
+        if (parsed.date != null) {
+          _date = parsed.date!.value;
+        }
+        if (parsed.categoryId != null) {
+          _selectedCategoryId = parsed.categoryId!.value;
+        }
+        if (parsed.paymentSource != null) {
+          _source = parsed.paymentSource!.value;
+        }
+        if (parsed.note.isNotEmpty) {
+          _noteController.text = parsed.note;
+        }
+      });
+    } finally {
+      if (mounted) setState(() => _scanningBill = false);
+    }
+  }
+
   Future<void> _submit() async {
     final loc = context.appLocale;
     final amount = double.tryParse(_amountController.text.trim());
@@ -407,6 +517,35 @@ class _EntryFormModalState extends State<EntryFormModal> {
               ],
             ),
             const SizedBox(height: 14),
+
+            if (!_editing && _type == 'expense') ...[
+              OutlinedButton.icon(
+                onPressed: _scanningBill ? null : _showBillScanSheet,
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 11),
+                  side: BorderSide(color: AppColors.terra.withAlpha(90)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                icon: _scanningBill
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.document_scanner_outlined,
+                        size: 18, color: AppColors.terra),
+                label: Text(
+                  _scanningBill ? loc.tr('scanning_receipt') : loc.tr('scan_bill'),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.terra,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
 
             _TypeGrid(
               selected: _type,

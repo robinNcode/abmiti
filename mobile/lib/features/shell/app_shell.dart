@@ -19,6 +19,7 @@ import '../home/activity_tab.dart';
 import '../home/entry_form.dart';
 import '../home/overview_tab.dart';
 import '../home/sms_entry_screen.dart';
+import '../bill_scan/bill_scanner_screen.dart';
 import '../notifications/notifications_screen.dart';
 import '../payables/payables_screen.dart';
 import '../profile/profile_screen.dart';
@@ -401,6 +402,13 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                         SmsEntryScreen(financeRepo: widget.financeRepo),
                       ),
                     ),
+                  _DrawerItem(
+                    icon: Icons.document_scanner_outlined,
+                    label: loc.tr('nav_bill_scanner'),
+                    onTap: () => _navigateToDrawerDestination(
+                      BillScannerScreen(financeRepo: widget.financeRepo),
+                    ),
+                  ),
                   _DrawerItem(
                     icon: Icons.pie_chart_outline_rounded,
                     label: loc.tr('nav_budgets'),

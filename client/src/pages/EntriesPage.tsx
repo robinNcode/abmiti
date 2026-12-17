@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ChevronLeft, ChevronRight, ScanLine } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useEntries } from '@/hooks';
 import { useMonthStore } from '@/store/monthStore';
@@ -47,8 +48,12 @@ export default function EntriesPage() {
         subtitle={`${formatNumber(total)} ${t('monthlyEntries')}`}
         action={
           <>
-            {/* Desktop: 6 buttons */}
-            <div className="hidden xl:flex gap-2">
+            {/* Desktop: 6 buttons + Scan Bill */}
+            <div className="hidden xl:flex flex-wrap gap-2">
+              <Link to="/bill-scanner" className="btn-ghost border border-terra/30 text-terra text-sm min-h-[44px] gap-1.5">
+                <ScanLine size={15} />
+                <span>{t('Scan Bill')}</span>
+              </Link>
               <button onClick={() => setModal('income')}     className="btn-sage text-sm min-h-[44px]">↑ {t('addIncome')}</button>
               <button onClick={() => setModal('expense')}    className="btn-primary text-sm min-h-[44px]">↓ {t('addExpense')}</button>
               <button onClick={() => setModal('investment')} className="btn-sage text-sm min-h-[44px]">💼 {t('addInvestments')}</button>
@@ -121,6 +126,10 @@ export default function EntriesPage() {
 
       <Modal open={modal === 'add_menu'} onClose={() => setModal(null)} title={t('Select Entry Type')}>
         <div className="flex flex-col gap-3 pb-2">
+          <Link to="/bill-scanner" onClick={() => setModal(null)} className="btn-ghost border border-terra/35 text-terra w-full min-h-[44px] justify-start px-4 gap-2">
+            <ScanLine size={16} />
+            <span>{t('Scan Bill')}</span>
+          </Link>
           <button onClick={() => setModal('income')} className="btn-sage w-full min-h-[44px] text-left px-4">↑ {t('addIncome')}</button>
           <button onClick={() => setModal('expense')} className="btn-primary w-full min-h-[44px] text-left px-4">↓ {t('addExpense')}</button>
           <button onClick={() => setModal('investment')} className="btn-sage w-full min-h-[44px] text-left px-4">💼 {t('addInvestments')}</button>

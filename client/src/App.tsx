@@ -25,6 +25,7 @@ import ReceivablesPage from '@/pages/ReceivablesPage';
 import CategoryReportPage from '@/pages/CategoryReportPage';
 import TransactionStatementPage from '@/pages/TransactionStatementPage';
 import ProfilePage from '@/pages/ProfilePage';
+import BillScannerPage from '@/pages/BillScannerPage';
 import GoogleAuthCallback from '@/pages/GoogleAuthCallback';
 import AdminDashboardPage from '@/pages/admin/AdminDashboardPage';
 import AdminUsersPage from '@/pages/admin/AdminUsersPage';
@@ -143,6 +144,7 @@ export default function App() {
           <Route path="/support" element={<SupportPage />} />
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/entries"  element={<EntriesPage />} />
+          <Route path="/bill-scanner" element={<BillScannerPage />} />
           <Route path="/investments" element={<InvestmentsPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/analytics" element={<AnalyticsPage />} />
