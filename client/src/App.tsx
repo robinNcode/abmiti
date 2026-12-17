@@ -36,6 +36,7 @@ import AdminPaymentsPage from '@/pages/admin/AdminPaymentsPage';
 import AdminConfigPage from '@/pages/admin/AdminConfigPage';
 import SupportPage from '@/pages/SupportPage';
 import BlogPostPage from '@/pages/BlogPostPage';
+import PricingPage from '@/pages/PricingPage';
 
 const PrivateRoute = ({ children }: { children: React.ReactNode }) => {
   const { accessToken, user } = useAuthStore();
@@ -129,6 +130,7 @@ export default function App() {
           <Route path="/auth/google/callback" element={<PublicRoute><GoogleAuthCallback /></PublicRoute>} />
         </Route>
         <Route path="/" element={<LandingPage />} />
+        <Route path="/pricing" element={<PricingPage />} />
         <Route path="/blog/:slug" element={<BlogPostPage />} />
         <Route element={<PrivateRoute><AdminRoute><AdminLayout /></AdminRoute></PrivateRoute>}>
           <Route path="/admin" element={<AdminDashboardPage />} />

@@ -59,9 +59,9 @@ interface RawPayment {
 
 const PLAN_PRICES: Record<string, number> = {
   coffee: 100,
-  monthly: 299,
-  annual: 2999,
-  yearly: 2999,
+  monthly: 100,
+  annual: 999,
+  yearly: 999,
 };
 
 const HISTORY_TABS: { key: HistoryFilter; label: string }[] = [

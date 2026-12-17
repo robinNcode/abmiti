@@ -18,7 +18,7 @@ const upload = multer({
   limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
 });
 
-const plans: Record<string, number> = { coffee: 100, monthly: 299, annual: 2999 };
+const plans: Record<string, number> = { coffee: 100, monthly: 100, annual: 999 };
 const publicOrigin = () => `${env.CLIENT_URLS[0]}/abmiti`;
 const verifiedTransaction = async (valId: string, expectedAmount: number, transactionId: string) => {
   if (!env.SSLCOMMERZ_STORE_ID || !env.SSLCOMMERZ_STORE_PASSWORD) throw new Error('SSLCommerz is not configured');

@@ -8,6 +8,7 @@ import {
 import { getImageUrl, localizedApiError, formatNumber, formatBDT } from '@/utils';
 import { useAuthStore } from '@/store/authStore';
 import { AdSense } from '@/components/ui';
+import PricingSection from '@/components/landing/PricingSection';
 import { siteApi } from '@/api/site.api';
 import { useEffect, useState, useRef, useCallback, useMemo, FormEvent, ReactNode } from 'react';
 import toast from 'react-hot-toast';
@@ -350,6 +351,10 @@ export default function LandingPage() {
               <Play size={14} className="text-terra/70" />
               {t('landing.hero.cta.demo')}
             </a>
+            <a href="#pricing" className="inline-flex items-center gap-1.5 text-sm text-ink/70 hover:text-terra font-medium transition-colors">
+              <CreditCard size={15} className="text-terra/70" />
+              {t('Pricing')}
+            </a>
             {/* <a href="#faq" className="inline-flex items-center gap-1.5 text-sm text-ink/70 hover:text-terra font-medium transition-colors">
               <HelpCircle size={15} className="text-terra/70" />
               {t('FAQ')}
@@ -688,6 +693,11 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* ═══ Pricing / Subscription Plans ═══ */}
+      <section id="pricing" className="py-20 md:py-28 bg-white border-y border-paper-mist2">
+        <PricingSection />
+      </section>
+
       {/* ═══ FAQ Section ═══ */}
       <section id="faq" ref={faqRef} className="landing-section bg-white border-y border-paper-mist2 py-20 md:py-24">
         <div className="max-w-3xl mx-auto px-4 sm:px-6">
@@ -903,6 +913,7 @@ export default function LandingPage() {
             {/* Center: navigation links */}
             <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 shrink-0">
               <a href="#features" className="text-xs text-white/35 hover:text-white/70 transition-colors">{t('Features')}</a>
+              <a href="#pricing" className="text-xs text-white/35 hover:text-white/70 transition-colors">{t('Pricing')}</a>
               <a href="#faq" className="text-xs text-white/35 hover:text-white/70 transition-colors">{t('FAQ')}</a>
               {posts.length > 0 && <a href="#blog" className="text-xs text-white/35 hover:text-white/70 transition-colors">{t('Blog')}</a>}
               <a href="#contact" className="text-xs text-white/35 hover:text-white/70 transition-colors">{t('Contact')}</a>
