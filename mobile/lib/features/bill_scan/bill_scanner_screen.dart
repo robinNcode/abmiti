@@ -258,7 +258,7 @@ class _BillScannerScreenState extends State<BillScannerScreen> {
     final loc = context.appLocale;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cardColor = isDark ? AppColors.darkElevated : Colors.white;
-    final borderColor = isDark ? AppColors.darkBorder : AppColors.paperMist2;
+    final borderColor = isDark ? AppColors.darkBorder : AppColors.paperMist;
 
     return Scaffold(
       appBar: AppBar(
