@@ -336,3 +336,15 @@ The WebView loads the hosted SPA (`https://robin.adovasoft.com/abmiti/…`). Det
 ## License
 
 © 2026 robinNcode BD. All rights reserved.
+
+
+---
+
+## Double-Entry Accounting V2 (`ACCOUNTING_V2`)
+
+Abmiti includes a double-entry accounting engine under `server/src/modules/accounting/` and `client/src/pages/AccountingPage.tsx` (gated by `ACCOUNTING_V2=true` in `server/.env`):
+
+- **Design & ADRs:** See [docs/accounting/00-discovery.md](./docs/accounting/00-discovery.md), [docs/accounting/01-design.md](./docs/accounting/01-design.md), and `docs/accounting/adr/`.
+- **Core:** Integer paisa `Money` value object, `DECIMAL(18,2)` (MySQL) / `Decimal128` (MongoDB), immutable `POSTED` journal entries, idempotency keys, period locks (`CALENDAR` and `SALARY_CYCLE`), transfer matcher, opening balance derivation, and C1–C5 monthly controls.
+- **Migration & Cutover:** Run `POST /api/v1/accounting/migrate/dry-run` first to inspect collapsed transfers and monthly before/after totals, then `POST /api/v1/accounting/migrate/apply` (or use the Migration tab in `/abmiti/accounting`).
+- **Tests:** `cd server && npm run build && node --test dist/modules/accounting/__tests__/*.test.js`

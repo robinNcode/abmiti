@@ -2,6 +2,7 @@ import { container } from '../../container';
 import { NotFoundError, BadRequestError } from '../../shared/utils/errors';
 import { IReceivable, IReceivableInput, IReceivableCollectInput, ReceivableStatus } from '../../shared/types';
 import { env } from '../../config/env';
+import { createAutoPostingService } from '../accounting/services/auto-posting.service';
 import { Types } from 'mongoose';
 import { transformUserData } from '../../shared/utils/userDataEncryption';
 
@@ -142,6 +143,22 @@ export const receivableService = {
       const acc = await container.accountRepo.findById(userId, data.accountId);
       if (!acc) throw new NotFoundError('Account');
       await container.accountRepo.updateBalance(userId, data.accountId, amount);
+    }
+
+    if (env.ACCOUNTING_V2) {
+      await createAutoPostingService().postForEntry(
+        userId,
+        {
+          id: String((entry as any)._id),
+          type: 'income',
+          amount,
+          note: data.note ?? `Receivable collection from ${receivable.counterparty}`,
+          source: data.source ?? 'cash',
+          accountId: data.accountId,
+          date: entryDate,
+        },
+        'Receivable Collection',
+      );
     }
 
     return { ...updated, entry };

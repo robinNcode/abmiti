@@ -6,6 +6,7 @@ import {
   IEntry, IEntryFilters, IPaginationOptions, IPaginatedResult, ISmsParseResult,
 } from '../../shared/types';
 import { env } from '../../config/env';
+import { createAutoPostingService } from '../accounting/services/auto-posting.service';
 
 interface CreateEntryDto {
   type: 'income' | 'expense' | 'investment' | 'savings' | 'payable' | 'receivable';
@@ -46,7 +47,7 @@ export const entryService = {
     }
 
     const isMongo = env.DB_PROVIDER === 'mongodb';
-    return container.entryRepo.create({
+    const created = await container.entryRepo.create({
       user:          (isMongo ? new Types.ObjectId(userId)           : userId)          as any,
       type:          dto.type,
       amount:        dto.amount,
@@ -61,6 +62,23 @@ export const entryService = {
       parsedFromSms: dto.parsedFromSms ?? false,
       rawSms:        dto.rawSms,
     });
+    if (env.ACCOUNTING_V2) {
+      await createAutoPostingService().postForEntry(
+        userId,
+        {
+          id: String(created._id),
+          type: created.type,
+          amount: created.amount,
+          note: created.note,
+          source: created.source,
+          accountId: dto.accountId,
+          date: created.date,
+          parsedFromSms: created.parsedFromSms,
+        },
+        category.name,
+      );
+    }
+    return created;
   },
 
   async update(userId: string, id: string, dto: Partial<CreateEntryDto>): Promise<IEntry> {
@@ -93,12 +111,35 @@ export const entryService = {
 
     const updated = await container.entryRepo.update(id, userId, updateData);
     if (!updated) throw new NotFoundError('Entry');
+    if (env.ACCOUNTING_V2) {
+      const catId = typeof updated.category === 'object' && updated.category && '_id' in (updated.category as any)
+        ? String((updated.category as any)._id)
+        : String(updated.category);
+      const cat = await container.categoryRepo.findByUserAndId(userId, catId);
+      await createAutoPostingService().updateForEntry(
+        userId,
+        {
+          id: String(updated._id),
+          type: updated.type,
+          amount: updated.amount,
+          note: updated.note,
+          source: updated.source,
+          accountId: dto.accountId ?? (updated.account ? String(updated.account) : undefined),
+          date: updated.date,
+          parsedFromSms: updated.parsedFromSms,
+        },
+        cat?.name ?? 'Other',
+      );
+    }
     return updated;
   },
 
   async remove(userId: string, id: string): Promise<void> {
     const deleted = await container.entryRepo.remove(id, userId);
     if (!deleted) throw new NotFoundError('Entry');
+    if (env.ACCOUNTING_V2) {
+      await createAutoPostingService().reverseForEntry(userId, id, 'Entry deleted');
+    }
   },
 
   async parseSms(sms: string): Promise<ISmsParseResult> {

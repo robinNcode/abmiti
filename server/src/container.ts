@@ -10,6 +10,13 @@ import { MongoBudgetRepository }   from './infrastructure/repositories/mongodb/b
 import { MongoPayableRepository }  from './infrastructure/repositories/mongodb/payable.mongo.repo';
 import { MongoReceivableRepository } from './infrastructure/repositories/mongodb/receivable.mongo.repo';
 import { MongoMcpTokenRepository } from './infrastructure/repositories/mongodb/mcp-token.mongo.repo';
+import {
+  MongoLedgerAccountRepository,
+  MongoJournalRepository,
+  MongoSourceEventRepository,
+  MongoPeriodRepository,
+  MongoRecurringIncomeRuleRepository,
+} from './infrastructure/repositories/mongodb/accounting.mongo.repo';
 
 // MySQL repositories
 import { MySQLUserRepository }     from './infrastructure/repositories/mysql/user.mysql.repo';
@@ -21,6 +28,13 @@ import { MySQLBudgetRepository }   from './infrastructure/repositories/mysql/bud
 import { MySQLPayableRepository }  from './infrastructure/repositories/mysql/payable.mysql.repo';
 import { MySQLReceivableRepository } from './infrastructure/repositories/mysql/receivable.mysql.repo';
 import { MySQLMcpTokenRepository } from './infrastructure/repositories/mysql/mcp-token.mysql.repo';
+import {
+  MySQLLedgerAccountRepository,
+  MySQLJournalRepository,
+  MySQLSourceEventRepository,
+  MySQLPeriodRepository,
+  MySQLRecurringIncomeRuleRepository,
+} from './infrastructure/repositories/mysql/accounting.mysql.repo';
 
 // Repository interfaces
 import {
@@ -34,6 +48,13 @@ import {
   IReceivableRepository,
   IMcpTokenRepository,
 } from './shared/types/repositories';
+import {
+  ILedgerAccountRepository,
+  IJournalRepository,
+  ISourceEventRepository,
+  IPeriodRepository,
+  IRecurringIncomeRuleRepository,
+} from './shared/types/accounting.repositories';
 
 export interface AppContainer {
   userRepo:     IUserRepository;
@@ -45,6 +66,11 @@ export interface AppContainer {
   payableRepo:  IPayableRepository;
   receivableRepo: IReceivableRepository;
   mcpTokenRepo: IMcpTokenRepository;
+  ledgerAccountRepo: ILedgerAccountRepository;
+  journalRepo: IJournalRepository;
+  sourceEventRepo: ISourceEventRepository;
+  periodRepo: IPeriodRepository;
+  recurringIncomeRuleRepo: IRecurringIncomeRuleRepository;
 }
 
 function buildContainer(): AppContainer {
@@ -59,6 +85,11 @@ function buildContainer(): AppContainer {
       payableRepo:  new MySQLPayableRepository(),
       receivableRepo: new MySQLReceivableRepository(),
       mcpTokenRepo: new MySQLMcpTokenRepository(),
+      ledgerAccountRepo: new MySQLLedgerAccountRepository(),
+      journalRepo: new MySQLJournalRepository(),
+      sourceEventRepo: new MySQLSourceEventRepository(),
+      periodRepo: new MySQLPeriodRepository(),
+      recurringIncomeRuleRepo: new MySQLRecurringIncomeRuleRepository(),
     };
   }
   // default: mongodb
@@ -72,6 +103,11 @@ function buildContainer(): AppContainer {
     payableRepo:  new MongoPayableRepository(),
     receivableRepo: new MongoReceivableRepository(),
     mcpTokenRepo: new MongoMcpTokenRepository(),
+    ledgerAccountRepo: new MongoLedgerAccountRepository(),
+    journalRepo: new MongoJournalRepository(),
+    sourceEventRepo: new MongoSourceEventRepository(),
+    periodRepo: new MongoPeriodRepository(),
+    recurringIncomeRuleRepo: new MongoRecurringIncomeRuleRepository(),
   };
 }
 

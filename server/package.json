@@ -18,6 +18,9 @@
     "seed:admin": "npm run build && node scripts/seed-admin-only.js",
     "seed:app": "node scripts/seed-app-initial.js",
     "seed:initial-db": "npm run seed:admin -- --reset && node scripts/seed-app-initial.js",
+    "db:clean-keep-users": "node scripts/clean-db-keep-users.js",
+    "seed:prod": "npm run build && node scripts/seed-production-initial.js",
+    "seed:golden": "npm run build && node scripts/seed-golden-dataset.js",
     "lint": "eslint src --ext .ts"
   },
   "dependencies": {

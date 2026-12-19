@@ -12,7 +12,9 @@ import {
   CreditCard,
   ArrowDownLeft,
   PieChart,
-  ScanLine
+  ScanLine,
+  BookOpen,
+  Landmark,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useAuthStore } from "@/store/authStore";
@@ -35,6 +37,8 @@ const OVERVIEW: NavItem[] = [
   { to: "/dashboard", icon: LayoutDashboard, label: "Dashboard", end: true },
   { to: "/entries", icon: List, label: "Entries" },
   { to: "/bill-scanner", icon: ScanLine, label: "Bill Scanner", pro: true },
+  { to: "/accounts", icon: Landmark, label: "Accounts" },
+  { to: "/accounts", icon: Landmark, label: "Accounts" },
 ];
 
 const PLANNING: NavItem[] = [
@@ -48,6 +52,7 @@ const INSIGHTS: NavItem[] = [
   { to: "/categories", icon: Tag, label: "Categories" },
   { to: "/analytics", icon: BarChart2, label: "Analytics" },
   { to: "/category-report", icon: FileText, label: "Report" },
+  { to: "/accounting", icon: BookOpen, label: "Ledger (V2)" },
 ];
 
 const MORE: NavItem[] = [
@@ -58,9 +63,9 @@ const MORE: NavItem[] = [
 const MOBILE_NAV: NavItem[] = [
   OVERVIEW[0],
   OVERVIEW[1],
-  PLANNING[0],
-  INSIGHTS[0],
-  MORE[1],
+  PLANNING[3],
+  INSIGHTS[2],
+  MORE[0],
 ];
 
 function NavGroup({ title, items }: { title: string; items: NavItem[] }) {

@@ -24,6 +24,8 @@ import PayablesPage   from '@/pages/PayablesPage';
 import ReceivablesPage from '@/pages/ReceivablesPage';
 import CategoryReportPage from '@/pages/CategoryReportPage';
 import TransactionStatementPage from '@/pages/TransactionStatementPage';
+import AccountingPage from '@/pages/AccountingPage';
+import AccountsPage from '@/pages/AccountsPage';
 import ProfilePage from '@/pages/ProfilePage';
 import BillScannerPage from '@/pages/BillScannerPage';
 import GoogleAuthCallback from '@/pages/GoogleAuthCallback';
@@ -34,6 +36,7 @@ import AdminContactsPage from '@/pages/admin/AdminContactsPage';
 import AdminNotificationsPage from '@/pages/admin/AdminNotificationsPage';
 import AdminPaymentsPage from '@/pages/admin/AdminPaymentsPage';
 import AdminConfigPage from '@/pages/admin/AdminConfigPage';
+import AdminAccountingPage from '@/pages/admin/AdminAccountingPage';
 import SupportPage from '@/pages/SupportPage';
 import BlogPostPage from '@/pages/BlogPostPage';
 import PricingPage from '@/pages/PricingPage';
@@ -140,6 +143,7 @@ export default function App() {
           <Route path="/admin/notifications" element={<AdminNotificationsPage />} />
           <Route path="/admin/payments" element={<AdminPaymentsPage />} />
           <Route path="/admin/config" element={<AdminConfigPage />} />
+          <Route path="/admin/accounting" element={<AdminAccountingPage />} />
         </Route>
 
         <Route element={<PrivateRoute><UserRoute><AppLayout /></UserRoute></PrivateRoute>}>
@@ -156,6 +160,8 @@ export default function App() {
           <Route path="/categories" element={<CategoriesPage />} />
           <Route path="/category-report" element={<CategoryReportPage />} />
           <Route path="/transaction-statement" element={<TransactionStatementPage />} />
+          <Route path="/accounting" element={<AccountingPage />} />
+          <Route path="/accounts" element={<AccountsPage />} />
           <Route path="/profile" element={<ProfilePage />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />

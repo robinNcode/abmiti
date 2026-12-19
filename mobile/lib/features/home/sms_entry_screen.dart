@@ -140,7 +140,7 @@ class _SmsEntryScreenState extends State<SmsEntryScreen> {
                               ? AppColors.terra.withAlpha(140)
                               : (isDark
                                   ? AppColors.darkBorder
-                                  : AppColors.paperMist2),
+                                  : AppColors.paperMist),
                         ),
                       ),
                       child: Row(
